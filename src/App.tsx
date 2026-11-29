@@ -113,13 +113,17 @@ export default function App() {
   const layout = useLayoutMode();
   const landscape = layout === 'landscape';
   const stageRef = useRef<HTMLDivElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
   // As big as the screen allows: full width in portrait, full height in landscape. The
-  // mod bay sits on the board's top edge (portrait) or left edge (landscape).
-  const size = useBoardSize(
-    stageRef,
-    landscape
-      ? { x: BAY_DEPTH + BAY_GAP + TRAY_COL_PX }
-      : { y: BAY_DEPTH + BAY_GAP + PORTRAIT_LOG_PX + TRAY_ROW_PX * 2 + (online ? PLAYER_BAR_PX * 2 : 0) },
+  // mod bay sits on the board's top edge (portrait) or left edge (landscape). The parts
+  // around the board are measured; these estimates only size the very first frame.
+  const { size, fill } = useBoardSize(
+    { stage: stageRef, column: columnRef, frame: frameRef },
+    landscape,
+    {
+      x: BAY_DEPTH + BAY_GAP + TRAY_COL_PX,
+      y: BAY_DEPTH + BAY_GAP + PORTRAIT_LOG_PX + TRAY_ROW_PX * 2 + (online ? PLAYER_BAR_PX * 2 : 0),
+    },
     layout,
   );
 
@@ -410,7 +414,7 @@ export default function App() {
   };
 
   return (
-    <main className={`app is-${layout}${online ? ' is-online' : ''}`} style={{ ['--board' as string]: `${size}px` }}>
+    <main className={`app is-${layout}${online ? ' is-online' : ''}${fill ? ' is-fill' : ''}`} style={{ ['--board' as string]: `${size}px` }}>
       <div className="area-top">
         {hud}
         {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
@@ -433,7 +437,7 @@ export default function App() {
       {online && landscape && <div className="area-bar-top">{bar(top)}</div>}
       <div className="stage" ref={stageRef}>
         {size > 0 && (
-          <div className="board-column">
+          <div className="board-column" ref={columnRef}>
             {online && !landscape && <div className="board-bar">{bar(top)}</div>}
             {!landscape && tray(top, 'start')}
             {bay}

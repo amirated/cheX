@@ -1,30 +1,62 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 
+interface Refs {
+  /** The box the board column sits in (flex-sized by the layout). */
+  stage: RefObject<HTMLElement | null>;
+  /** The board column: bars, trays, mod bay, board, move nav. */
+  column: RefObject<HTMLElement | null>;
+  /** The board's own square frame. */
+  frame: RefObject<HTMLElement | null>;
+}
+
 /**
- * Largest whole-pixel square that fits inside `ref` after reserving room for things that
- * share its box (the mod bay: above the board in portrait, beside it in landscape).
- * Tracked with ResizeObserver; snapped to a multiple of 8 so every tile is a whole pixel.
- * `layoutKey` re-attaches the observer when the layout swaps the measured element.
+ * Board size in whole pixels (a multiple of 8, so every tile is a whole pixel).
+ *
+ * Everything that shares the column with the board (player bars, captured-piece trays,
+ * the mod bay, the move nav) is measured, not estimated: column size minus board size.
+ * Those parts have fixed heights (portrait) / widths (landscape), so the measurement
+ * doesn't depend on the board size and settles in one pass. `fallback` is only used
+ * for the very first render, before the column exists.
+ *
+ * - Landscape: as tall as the stage, as wide as what's left beside the bay and trays.
+ * - Portrait (any width): the full width. `fill` is true and the layout lets the page
+ *   scroll when the board and the panels around it are taller than the screen.
  */
 export function useBoardSize(
-  ref: RefObject<HTMLElement | null>,
-  reserve: { x?: number; y?: number } = {},
+  refs: Refs,
+  landscape: boolean,
+  fallback: { x: number; y: number },
   layoutKey = '',
-): number {
-  const [size, setSize] = useState(0);
-  const rx = reserve.x ?? 0;
-  const ry = reserve.y ?? 0;
+): { size: number; fill: boolean } {
+  const [out, setOut] = useState({ size: 0, fill: false });
+  const { x: fx, y: fy } = fallback;
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const stage = refs.stage.current;
+    if (!stage) return;
     const measure = () => {
-      const s = Math.min(el.clientWidth - rx, el.clientHeight - ry);
-      setSize(Math.max(8, Math.floor(s / 8) * 8));
+      const col = refs.column.current;
+      const frame = refs.frame.current;
+      const chromeX = col && frame ? col.offsetWidth - frame.offsetWidth : fx;
+      const chromeY = col && frame ? col.offsetHeight - frame.offsetHeight : fy;
+      const w = stage.clientWidth - (landscape ? chromeX : 0);
+      const fill = !landscape;
+      const s = fill ? w : Math.min(w, stage.clientHeight - (landscape ? 0 : chromeY));
+      const size = Math.max(8, Math.floor(s / 8) * 8);
+      setOut((o) => (o.size === size && o.fill === fill ? o : { size, fill }));
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ref, rx, ry, layoutKey]);
-  return size;
+    ro.observe(stage);
+    // The column appears after the first size is known, and its parts can change height
+    // (a bar appears when a room fills, the bay locks…): watch it too.
+    const watchColumn = () => refs.column.current && ro.observe(refs.column.current);
+    watchColumn();
+    const mo = new MutationObserver(watchColumn);
+    mo.observe(stage, { childList: true });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, [refs.stage, refs.column, refs.frame, landscape, fx, fy, layoutKey]);
+  return out;
 }
