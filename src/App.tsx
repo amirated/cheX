@@ -36,6 +36,10 @@ import { AutoHeight } from './components/AutoHeight';
 import { MoveNav } from './components/MoveNav';
 import { CapturedTray } from './components/CapturedTray';
 import { materialOf } from './engine/replay';
+import { signInAvailable, useAccount, useOnboarded } from './account/account';
+import { Onboarding } from './components/account/Onboarding';
+import { UsernamePicker } from './components/account/UsernamePicker';
+import { ProfileButton, ProfilePanel } from './components/account/ProfilePanel';
 
 /** `?room=CODE` → online game against the Rust server; otherwise local pass-and-play.
  *  Created once at module scope so React StrictMode's double-mount can't open two sockets. */
@@ -82,7 +86,10 @@ export default function App() {
   const { state, meta, myTurn, highlights, onSquare, reset, resign, sanLog } = useChessGame(transport);
   const clock = useClock(transport);
   const fx = useGameFeedback(state, meta, clock);
-  const review = useReview(state);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const review = useReview(state, { keys: !profileOpen });
+  const account = useAccount();
+  const onboarded = useOnboarded();
   const [dismissed, setDismissed] = useState<number | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -244,7 +251,8 @@ export default function App() {
 
   const bar = (color: Color) => {
     const seat = meta.presence?.[color];
-    const name = meta.seat ? (color === meta.seat ? 'You' : 'Opponent') : color === 'white' ? 'White' : 'Black';
+    // Seat names come from the server ("Guest" for guests); older servers send none.
+    const name = meta.seat && color === meta.seat ? 'You' : (seat?.name ?? (meta.seat ? 'Opponent' : color === 'white' ? 'White' : 'Black'));
     return (
       <PlayerBar
         color={color}
@@ -282,6 +290,7 @@ export default function App() {
             onClick={() => {
               setLibraryOpen((o) => !o);
               setSettingsOpen(false);
+              setProfileOpen(false);
             }}
           />
           <SettingsButton
@@ -289,8 +298,19 @@ export default function App() {
             onClick={() => {
               setSettingsOpen((o) => !o);
               setLibraryOpen(false);
+              setProfileOpen(false);
             }}
           />
+          {signInAvailable && (
+            <ProfileButton
+              open={profileOpen}
+              onClick={() => {
+                setProfileOpen((o) => !o);
+                setLibraryOpen(false);
+                setSettingsOpen(false);
+              }}
+            />
+          )}
           <FullscreenButton />
         </>
       }
@@ -312,6 +332,7 @@ export default function App() {
       onOpenLibrary={() => {
         setLibraryOpen(true);
         setSettingsOpen(false);
+        setProfileOpen(false);
       }}
       onEject={toggleMod}
     />
@@ -479,6 +500,9 @@ export default function App() {
           onClose={() => setLibraryOpen(false)}
         />
       )}
+      {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
+      {!onboarded && account.status === 'guest' && <Onboarding />}
+      {account.status === 'signedIn' && account.me && account.me.username === null && <UsernamePicker email={account.email} />}
     </main>
   );
 }
