@@ -97,6 +97,10 @@ html, body, #root {
     max(6px, env(safe-area-inset-left));
 }
 .app.is-portrait > :not(.stage, .mod-library) { width: min(100%, max(var(--board), 340px)); align-self: center; }
+/* Phones: the board always takes the full width; if panels above it need the room, the page
+   scrolls instead of the board shrinking (see useBoardSize). */
+.app.is-portrait.is-fill { height: auto; min-height: 100dvh; }
+.app.is-portrait.is-fill > .stage { flex: 1 0 auto; }
 .area-top { display: flex; flex-direction: column; gap: 8px; }
 .area-log { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 
