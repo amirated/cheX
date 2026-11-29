@@ -178,11 +178,22 @@ async function api<T>(path: string, init: RequestInit = {}, auth = false): Promi
     if (!token) return { ok: false, code: 'auth', error: 'Not signed in' };
     headers.Authorization = `Bearer ${token}`;
   }
+  let res: Response;
   try {
-    const res = await fetch(`${SERVER_URL}${path}`, { ...init, headers });
+    res = await fetch(`${SERVER_URL}${path}`, { ...init, headers });
+  } catch {
+    // Offline, server asleep, or the browser blocked the request (CORS): the console says which.
+    return { ok: false, code: 'network', error: `Can't reach the game server` };
+  }
+  try {
     return (await res.json()) as T | ApiFail;
   } catch {
-    return { ok: false, code: 'network', error: `Can't reach the game server` };
+    // Not one of the server's JSON answers, e.g. an older server without the account routes.
+    const error =
+      res.status === 404
+        ? 'The game server has no account support yet (404). Is the latest server deployed?'
+        : `The game server answered ${res.status} ${res.statusText}`.trim();
+    return { ok: false, code: `http_${res.status}`, error };
   }
 }
 
