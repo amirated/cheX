@@ -1,8 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 
-/** Portrait screens up to this wide (phones) always get a full-width board; the page scrolls if needed. */
-export const FILL_WIDTH_MAX = 600;
-
 interface Refs {
   /** The box the board column sits in (flex-sized by the layout). */
   stage: RefObject<HTMLElement | null>;
@@ -22,9 +19,8 @@ interface Refs {
  * for the very first render, before the column exists.
  *
  * - Landscape: as tall as the stage, as wide as what's left beside the bay and trays.
- * - Portrait on a phone (stage ≤ FILL_WIDTH_MAX wide): the full width. `fill` is true and
- *   the layout lets the page scroll when panels above (time-control picker…) need room.
- * - Wider portrait (tablets, narrow desktop windows): the largest square that fits.
+ * - Portrait (any width): the full width. `fill` is true and the layout lets the page
+ *   scroll when the board and the panels around it are taller than the screen.
  */
 export function useBoardSize(
   refs: Refs,
@@ -43,7 +39,7 @@ export function useBoardSize(
       const chromeX = col && frame ? col.offsetWidth - frame.offsetWidth : fx;
       const chromeY = col && frame ? col.offsetHeight - frame.offsetHeight : fy;
       const w = stage.clientWidth - (landscape ? chromeX : 0);
-      const fill = !landscape && stage.clientWidth <= FILL_WIDTH_MAX;
+      const fill = !landscape;
       const s = fill ? w : Math.min(w, stage.clientHeight - (landscape ? 0 : chromeY));
       const size = Math.max(8, Math.floor(s / 8) * 8);
       setOut((o) => (o.size === size && o.fill === fill ? o : { size, fill }));
