@@ -787,3 +787,83 @@ html, body, #root {
 @media (prefers-reduced-motion: reduce) {
   .is-swap > *, .tc-option, .tc-footer, .settings, .lib-scroll > *, .player-bar { animation: none; }
 }
+
+
+/* ── Accounts: onboarding, username, profile ── */
+.account-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--bg, #000) 70%, transparent); backdrop-filter: blur(6px);
+  animation: fade-in .2s ease-out;
+}
+@keyframes fade-in { from { opacity: 0; } }
+.account-card {
+  width: min(420px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 20px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .7);
+  animation: sheet-up .24s ease-out;
+}
+@keyframes sheet-up { from { opacity: 0; transform: translateY(12px); } }
+.account-card h2 { margin: 0; font-size: 22px; line-height: 1.15; }
+.account-card p { margin: 0; font-size: 14px; color: color-mix(in srgb, var(--ink) 82%, var(--muted)); }
+.account-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.account-actions > * { justify-content: center; }
+.account-fine { margin: 0; font-size: 12px; color: var(--muted); }
+.account-error { margin: 0; font-size: 13px; color: var(--danger, #ff5470); }
+.signin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; }
+.signin-btn svg { background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
+.signin-btn:disabled { opacity: .7; }
+.username-field { display: flex; flex-direction: column; gap: 6px; }
+.username-field input {
+  font: inherit; font-size: 16px; padding: 10px 12px; min-height: 44px;
+  background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.username-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.username-hint { font-size: 12px; color: var(--muted); }
+.username-hint.is-ok { color: var(--accent-2); }
+.username-hint.is-bad { color: var(--danger, #ff5470); }
+.reset:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .account-backdrop, .account-card { animation: none; } }
+
+.icon-btn.is-signed-in:not(.is-on) { color: var(--ink); }
+.profile-guest { display: flex; flex-direction: column; gap: 10px; }
+.profile-guest p { margin: 0; font-size: 14px; }
+.profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.stat strong { font: 800 24px var(--font-num, ui-monospace, monospace); }
+.stat span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.stat.is-win strong { color: var(--accent); }
+.stat.is-draw strong { color: var(--accent-2); }
+.profile-panel h3 { margin: 4px 0 -4px; }
+.match-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.match-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius);
+  border-left: 3px solid var(--muted);
+}
+.match-row.is-win { border-left-color: var(--accent); }
+.match-row.is-draw { border-left-color: var(--accent-2); }
+.match-result { flex: none; width: 38px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.match-row.is-win .match-result { color: var(--accent); }
+.match-row.is-draw .match-result { color: var(--accent-2); }
+.match-row.is-loss .match-result { color: var(--muted); }
+.match-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.match-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-reason { font-weight: 500; color: var(--muted); }
+.match-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-row .ghost.is-on { border-color: var(--accent); color: var(--accent); }
+.latest-review { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.latest-board { border-radius: var(--radius); overflow: hidden; }
+.latest-review .move-nav { width: 100%; max-width: 380px; }
+.profile-signout { align-self: flex-start; margin-top: 4px; }
+.match-row.has-review { flex-wrap: wrap; }
+.match-row.has-review > .ghost { flex-basis: 100%; justify-content: center; min-height: 32px; }
+.match-log .latest-review { padding: 4px 0 8px; }
+/* Four header buttons on a phone: tighten so the turn label keeps some room. */
+@media (max-width: 440px) {
+  .hud { gap: 6px; padding-left: 10px; }
+  .hud .icon-btn { width: 32px; height: 32px; }
+  .hud .reset { padding: 0 10px; font-size: 12px; }
+}

@@ -1,4 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
+import { idToken } from '../account/account';
 import type { TimeControl } from '../types/clock';
 import type { Color } from '../types/game';
 import { markMatched, writeToken } from './socketTransport';
@@ -6,7 +7,7 @@ import { markMatched, writeToken } from './socketTransport';
 /**
  * Quick match. Protocol (cheX-BE `matchmaking.rs`):
  *
- *   client → server  "match:find"   { timeControl?, mods }   ack { ok }   (paired only on identical rules)
+ *   client → server  "match:find"   { timeControl?, mods, idToken? }   ack { ok }   (paired only on identical rules)
  *   client → server  "match:cancel" {}                 ack { ok, cancelled }
  *   server → client  "match:found"  { roomId, color, token }
  *   server → client  "match:error"  { error }
@@ -40,11 +41,13 @@ export function findMatch(
   };
 
   // (Re)enter the queue on every connect: a dropped connection drops the server-side ticket.
-  socket.on('connect', () => {
+  socket.on('connect', async () => {
+    if (done) return;
+    const auth = await idToken();
     if (done) return;
     socket
       .timeout(5000)
-      .emitWithAck('match:find', { ...(timeControl ? { timeControl } : {}), mods })
+      .emitWithAck('match:find', { ...(timeControl ? { timeControl } : {}), mods, ...(auth ? { idToken: auth } : {}) })
       .then((res: { ok: boolean; error?: string }) => {
         if (!res.ok && !done) {
           finish();

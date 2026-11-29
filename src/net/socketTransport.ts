@@ -1,4 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
+import { idToken } from '../account/account';
 import { createGameState, gameReducer } from '../engine';
 import type { ClockSnapshot, ClockView, TimeControl } from '../types/clock';
 import type { Color, GameEvent, GameState, MoveAction } from '../types/game';
@@ -7,14 +8,15 @@ import type { GameTransport, Presence, TransportMeta } from './transport';
 /**
  * Online play against the CheX Rust server (cheX-BE). Protocol:
  *
- *   client → server  "room:join" { roomId, token? }            ack { ok, roomId, color, token, state, clock, presence }
+ *   client → server  "room:join" { roomId, token?, idToken? }  ack { ok, roomId, color, token, state, clock, presence }
  *   client → server  "action"    MoveAction & { expectedSeq }  ack { ok } | { ok:false, error, code }
  *   client → server  "sync"      {}                            ack { ok, state, clock, presence }
  *   server → room    "game:update"   { state, events, clock }
  *   server → room    "room:presence" Presence
  *
  * The seat token is kept in localStorage per room, so a refresh or a dropped
- * connection reclaims the same colour.
+ * connection reclaims the same colour. `idToken` (Firebase, signed-in players only) tells
+ * the server who is sitting down, so the result lands in their profile.
  *
  * Optimistic moves: our own move is played through the same reducer the server runs
  * the moment it is sent, so the piece moves (and sounds) with no network wait. The
@@ -131,7 +133,12 @@ export class SocketTransport implements GameTransport {
   private async join(attempt = 0): Promise<void> {
     let res: JoinAck;
     try {
-      res = await this.timedCall<JoinAck>('room:join', { roomId: this.roomId, token: readToken(this.roomId) }, 5000);
+      const auth = await idToken();
+      res = await this.timedCall<JoinAck>(
+        'room:join',
+        { roomId: this.roomId, token: readToken(this.roomId), ...(auth ? { idToken: auth } : {}) },
+        5000,
+      );
     } catch {
       // No ack (dropped packet / server busy): retry while still connected.
       if (this.socket.connected && attempt < 5) return this.join(attempt + 1);

@@ -5,6 +5,8 @@ import type { Color, GameEvent, GameState, MoveAction } from '../types/game';
 export interface SeatPresence {
   taken: boolean;
   connected: boolean;
+  /** Who holds the seat ("Guest" for guests); absent on older servers. */
+  name?: string;
 }
 
 /** Mirrors the server's `Presence` (chex_server::rooms::Presence). */

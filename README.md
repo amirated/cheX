@@ -17,6 +17,15 @@ Online games show a player bar with each clock above and below the board. The se
 
 Without `?room=`, the game runs fully offline as local pass-and-play, exactly as before.
 
+## Accounts and profile
+
+Players can sign in with Google (Firebase Auth) or continue as a guest; the choice is offered once, on the first visit. A new account picks a unique, permanent username (3–16 letters, digits or `_`, checked live). The profile button in the header opens the profile: won / lost / drawn totals, the match log, and a move-by-move replay of the most recent game (only that one is kept with its moves). Online player bars show usernames; guests show as "Guest".
+
+- `src/account/account.ts`: sign-in state, ID tokens, and the server's account API (`/api/me`, `/api/me/username`, `/api/usernames/{name}`, `/api/profile/{username}`). The Firebase SDK is loaded on demand, only for players who sign in, so guests never download it.
+- The Firebase ID token rides along on `room:join` and `match:find` as `idToken`; the server verifies it (cheX-BE `auth.rs`) and records finished games for signed-in players, house players included. Guest games aren't recorded.
+- `src/account/replayMatch.ts` rebuilds the latest game from its starting ruleset and moves through the same reducer, and `useReview` steps through it.
+- Configure with the `VITE_FIREBASE_*` variables (see `.env.example`). Without them the build is guest-only and none of the account UI shows.
+
 ## Layout and fullscreen
 
 - **Portrait** (phones, narrow windows): everything is stacked and the board is as wide as the screen. The mod bay sits on its top edge, and in online games the player bars hug the board above and below.
@@ -77,6 +86,7 @@ src/
 │   ├── game.ts                # createGameState, gameReducer(state, action), SAN, status
 │   ├── fen.ts                 # FEN import (tests/puzzles)
 │   └── setup.ts / index.ts    # registry bootstrap + public API
+├── account/                   # sign-in (Firebase, loaded on demand), account API, replayMatch for the profile replay
 ├── prefs/preferences.ts       # per-device theme + piece style (localStorage)
 ├── render/                    # Pixi drawing functions (no React)
 │   ├── theme.ts               # Neon grid / Night city, filled + outline piece looks
@@ -91,12 +101,14 @@ src/
 │   ├── PlayerBar.tsx          # player identity + clock
 │   ├── SettingsPanel.tsx      # theme, piece style, sound, haptics
 │   ├── mods/                  # ModBay (cartridge slots on the board), ModLibrary, Cartridge art, MoveDiagram
+│   ├── account/               # Onboarding, UsernamePicker, ProfilePanel (+ ProfileButton)
 │   └── TimeControlPicker.tsx  # presets / custom / no clock
 ├── hooks/                     # useChessGame (transport → React), useBoardSize
 ├── net/                       # GameTransport seam: LocalTransport (offline), SocketTransport (cheX-BE server), matchmaking
 ├── variants/                  # mod catalog (library text, rulesetFor), loadout (this device's bay), knightCamel, rookSlip, bishopShift, pawnRam
 └── App.tsx / main.tsx / index.css
 tests/engine.test.ts           # perft: start d4, Kiwipete d3, positions 3/4/5, reducer tests, mods
+tests/account.test.ts          # profile replay of server-stored moves (classic and modded)
 scripts/mod-parity-fixture.ts  # records a modded game for the Rust parity tests (mods, level, seed are arguments)
 ```
 

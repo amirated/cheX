@@ -25,7 +25,7 @@ export interface Review {
  * Back/forward through the game. The position on screen is rebuilt from the move history;
  * any new ply (a move by either side, a reset) snaps the view back to the live game.
  */
-export function useReview(state: GameState): Review {
+export function useReview(state: GameState, { keys = true }: { keys?: boolean } = {}): Review {
   const replay = useMemo(() => replayGame(state), [state]);
   const live = state.history.length;
   // A reviewed ply is pinned to the game length it was chosen at: the moment a new ply lands
@@ -59,6 +59,7 @@ export function useReview(state: GameState): Review {
 
   // ← / → step, Home / End jump. Ignored while typing.
   useEffect(() => {
+    if (!keys) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -72,7 +73,7 @@ export function useReview(state: GameState): Review {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [step, go, live]);
+  }, [step, go, live, keys]);
 
   return {
     ply,
