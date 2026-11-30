@@ -506,7 +506,10 @@ export default function App() {
       )}
       {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
       {!onboarded && account.status === 'guest' && <Onboarding />}
-      {account.status === 'signedIn' && account.me && account.me.username === null && <UsernamePicker email={account.email} />}
+      {/* Signed in = must have a username: nothing else is usable until the account loads and has one. */}
+      {account.status === 'signedIn' && account.me?.username == null && (
+        <UsernamePicker email={account.email} loaded={!!account.me} error={account.error} />
+      )}
     </main>
   );
 }

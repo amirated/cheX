@@ -19,7 +19,7 @@ Without `?room=`, the game runs fully offline as local pass-and-play, exactly as
 
 ## Accounts and profile
 
-Players can sign in with Google (Firebase Auth) or continue as a guest; the choice is offered once, on the first visit. A new account picks a unique, permanent username (3–16 letters, digits or `_`, checked live). The profile button in the header opens the profile: won / lost / drawn totals, the match log, and a move-by-move replay of the most recent game (only that one is kept with its moves). Online player bars show usernames; guests show as "Guest".
+Players can sign in with Google (Firebase Auth) or continue as a guest; the choice is offered once, on the first visit. A signed-in player must pick a unique, permanent username (3–16 letters, digits or `_`, checked live) before playing: the screen stays up until they do, and the only way past it is signing out to play as a guest. The server enforces the same rule. The profile button in the header opens the profile: won / lost / drawn totals, the match log, and a move-by-move replay of the most recent game (only that one is kept with its moves). Online player bars show usernames; guests show as "Guest".
 
 - `src/account/account.ts`: sign-in state, ID tokens, and the server's account API (`/api/me`, `/api/me/username`, `/api/usernames/{name}`, `/api/profile/{username}`). The Firebase SDK is loaded on demand, only for players who sign in, so guests never download it.
 - The Firebase ID token rides along on `room:join` and `match:find` as `idToken`; the server verifies it (cheX-BE `auth.rs`) and records finished games for signed-in players, house players included. Guest games aren't recorded.
