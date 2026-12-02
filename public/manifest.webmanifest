@@ -1,12 +1,17 @@
 {
-  "name": "CheX",
-  "short_name": "CheX",
-  "description": "Cyber chess with plug-in rule mods.",
+  "name": "Voltchess",
+  "short_name": "Voltchess",
+  "description": "A new chess variant: plug rule-breaking cartridges into your pieces and play real opponents.",
   "start_url": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
   "background_color": "#0b0b10",
   "theme_color": "#0b0b10",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
 }

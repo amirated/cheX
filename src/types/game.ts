@@ -1,5 +1,5 @@
 /**
- * CheX — core, serializable game schema.
+ * Voltchess — core, serializable game schema.
  *
  * Rules for this file:
  *  - Plain data only: no classes, functions, Maps, Sets, or undefined-vs-null tricks.

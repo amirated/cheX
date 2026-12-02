@@ -1,4 +1,4 @@
-# CheX: V1 frontend prototype
+# Voltchess: V1 frontend prototype
 
 Mobile-first procedural chess built with React, Vite, TypeScript and PixiJS v8. It loads no image assets and does not use chess.js.
 
@@ -16,6 +16,15 @@ Start the Rust server from `cheX-BE` (`cargo run`, which listens on :4000), then
 Online games show a player bar with each clock above and below the board. The server owns the clocks; the page only renders them, counting down locally between updates. Clocks turn amber when time is low and red, with tenths of a second, when it's critical. You can resign (tap twice), and the rematch keeps the same time control.
 
 Without `?room=`, the game runs fully offline as local pass-and-play, exactly as before.
+
+## Landing page and search
+
+First-time visitors see a landing page; everyone else goes straight to the game.
+
+- The landing page is plain HTML inside `index.html` (not React), so search engines and link previews read it without running any script. A tiny inline script shows it only on a first visit with no room link (`localStorage` key `voltchess:seen`), or when the URL has `?about`. React mounts only once the player taps Play (`main.tsx` waits for the `voltchess:play` event), so the landing page loads fast.
+- `index.html` also carries the search metadata: title, description, canonical URL, Open Graph and Twitter cards (`public/og-image.png`, 1200×630), and schema.org JSON-LD (`WebSite` with the alternate name "Volt Chess", `VideoGame`, and `FAQPage` matching the visible FAQ). Keep the FAQ text and the JSON-LD in step.
+- `public/robots.txt` and `public/sitemap.xml` (update `lastmod` when the landing page changes), PNG icons for browsers that skip SVG (`favicon-48.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`).
+- A first-time player starts with all four cartridges loaded (`variants/loadout.ts`), so the first game shows what's different.
 
 ## Accounts and profile
 
