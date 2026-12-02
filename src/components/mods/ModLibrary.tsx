@@ -75,7 +75,7 @@ export function ModLibrary({ loadout, active, editable, onToggle, onClose }: Pro
                   {playerLevel(mod.id)} {mod.ability.toLowerCase()}
                   {playerLevel(mod.id) === 1 ? '' : 's'} per {mod.piece} · levels {MAX_LEVEL > 1 ? `2–${MAX_LEVEL}` : ''} via progression
                 </span>
-                <button type="button" className={inBay ? 'ghost' : 'reset'} onClick={() => onToggle(mod.id)}>
+                <button type="button" data-tour={`plug-${mod.id}`} className={inBay ? 'ghost' : 'reset'} onClick={() => onToggle(mod.id)}>
                   {inBay ? 'Eject' : rival ? `Swap for ${rival.code}` : `Plug into ${mod.piece} slot`}
                 </button>
               </div>

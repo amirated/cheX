@@ -10,14 +10,9 @@ import { normalizeLoadout } from './catalog';
 const KEY = 'chex:loadout';
 const listeners = new Set<() => void>();
 
-/** A first-time player starts with every cartridge plugged in, so the first game shows what's different. */
-const FIRST_LOADOUT = ['knightCamel', 'rookSlip', 'bishopShift', 'pawnRam'];
-
 function load(): string[] {
   try {
-    const stored = localStorage.getItem(KEY);
-    if (stored === null) return normalizeLoadout(FIRST_LOADOUT);
-    const raw = JSON.parse(stored) as unknown;
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
     if (!Array.isArray(raw)) return [];
     return normalizeLoadout(raw.filter((id): id is string => typeof id === 'string'));
   } catch {
