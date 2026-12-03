@@ -1,0 +1,5 @@
+# Everything public may be indexed. Room links (/?room=…) all point their canonical at the home page.
+User-agent: *
+Allow: /
+
+Sitemap: https://voltchess.com/sitemap.xml

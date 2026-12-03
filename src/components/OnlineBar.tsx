@@ -108,7 +108,7 @@ export function OnlineBar(props: Props) {
   const share = async () => {
     const link = `${location.origin}${location.pathname}?room=${meta.roomId}`;
     try {
-      if (navigator.share) await navigator.share({ title: 'CheX', text: 'Play chess with me', url: link });
+      if (navigator.share) await navigator.share({ title: 'Voltchess', text: 'Play Voltchess with me', url: link });
       else {
         await navigator.clipboard.writeText(link);
         setCopied(true);

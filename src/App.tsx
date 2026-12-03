@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoardFx } from './components/BoardFx';
 import { BAY_DEPTH, ModBay } from './components/mods/ModBay';
 import { ModLibrary, ModsButton } from './components/mods/ModLibrary';
@@ -39,6 +39,7 @@ import { materialOf } from './engine/replay';
 import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
 import { UsernamePicker } from './components/account/UsernamePicker';
+import { CartridgeTour, tourDone } from './components/mods/CartridgeTour';
 import { ProfileButton, ProfilePanel } from './components/account/ProfilePanel';
 
 /** `?room=CODE` → online game against the Rust server; otherwise local pass-and-play.
@@ -102,6 +103,9 @@ export default function App() {
   const prefs = usePreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // First run: walk the player through the mod bay (local games only, after any sign-in steps).
+  const [tourOn, setTourOn] = useState(() => !tourDone());
+  const closeLibrary = useCallback(() => setLibraryOpen(false), []);
   const loadout = useLoadout();
   const [freshMod, setFreshMod] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -506,6 +510,19 @@ export default function App() {
       )}
       {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
       {!onboarded && account.status === 'guest' && <Onboarding />}
+      {tourOn &&
+        !online &&
+        !searching &&
+        onboarded &&
+        account.status !== 'loading' &&
+        !(account.status === 'signedIn' && account.me?.username == null) && (
+          <CartridgeTour
+            loadout={loadout}
+            libraryOpen={libraryOpen}
+            onCloseLibrary={closeLibrary}
+            onDone={() => setTourOn(false)}
+          />
+        )}
       {/* Signed in = must have a username: nothing else is usable until the account loads and has one. */}
       {account.status === 'signedIn' && account.me?.username == null && (
         <UsernamePicker email={account.email} loaded={!!account.me} error={account.error} />

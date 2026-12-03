@@ -4,19 +4,312 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0b10" />
+
+    <!-- Search and sharing. Keep the title under ~60 characters and the description under ~155. -->
+    <title>Voltchess (Volt Chess): a new chess variant, free online</title>
+    <meta name="description" content="Voltchess is a free online chess variant. Plug rule-breaking cartridges into your knights, rooks, bishops and pawns, then play real opponents in your browser." />
+    <link rel="canonical" href="https://voltchess.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Voltchess" />
+    <meta property="og:url" content="https://voltchess.com/" />
+    <meta property="og:title" content="Voltchess: chess with plug-in power-ups" />
+    <meta property="og:description" content="A new chess variant. Load cartridges into your pieces, break one rule at the right moment, and beat a real opponent. Free in your browser." />
+    <meta property="og:image" content="https://voltchess.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Voltchess: a chess board with four rule cartridges plugged in" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Voltchess: chess with plug-in power-ups" />
+    <meta name="twitter:description" content="A new chess variant. Load cartridges into your pieces and play real opponents, free in your browser." />
+    <meta name="twitter:image" content="https://voltchess.com/og-image.png" />
+
     <!-- Installable full-screen app ("Add to Home Screen"), the immersive mode on iPhone,
          where Safari has no fullscreen button. -->
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="CheX" />
-    <title>CheX</title>
+    <meta name="apple-mobile-web-app-title" content="Voltchess" />
+
+    <!-- Structured data: the site's name (shown above the result in Google), the game, and the FAQ below. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://voltchess.com/#website",
+            "name": "Voltchess",
+            "alternateName": ["Volt Chess", "VoltChess"],
+            "url": "https://voltchess.com/"
+          },
+          {
+            "@type": "VideoGame",
+            "@id": "https://voltchess.com/#game",
+            "name": "Voltchess",
+            "alternateName": "Volt Chess",
+            "url": "https://voltchess.com/",
+            "description": "A free online chess variant where rule-breaking cartridges are plugged into the pieces: Camel Knight, Slipping Rook, Shifting Bishop and Battering Ram.",
+            "genre": ["Chess variant", "Strategy", "Board game"],
+            "gamePlatform": ["Web browser", "Mobile web"],
+            "applicationCategory": "Game",
+            "operatingSystem": "Any (web browser)",
+            "playMode": ["MultiPlayer", "SinglePlayer"],
+            "numberOfPlayers": { "@type": "QuantitativeValue", "value": 2 },
+            "image": "https://voltchess.com/og-image.png",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "isPartOf": { "@id": "https://voltchess.com/#website" }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Voltchess?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Voltchess (also written Volt Chess) is a new chess variant played online. It uses the normal chess rules, plus cartridges: small rule upgrades you plug into one kind of piece, such as a knight that can also leap three squares and one to the side." }
+              },
+              {
+                "@type": "Question",
+                "name": "Is Voltchess free?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. Voltchess is free and runs in any modern browser on phones, tablets and computers. There is nothing to download, and you can play as a guest without an account." }
+              },
+              {
+                "@type": "Question",
+                "name": "How is Voltchess different from other chess variants?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Variants such as Chess960, Duck Chess or Fog of War change the rules the same way for every game. In Voltchess you choose which cartridges a game uses, and each piece can use its cartridge move only a few times, so the rule-breaking moves are rare, planned moments rather than constant chaos." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I play Voltchess against friends?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. Use Quick match to play someone online within seconds, or Play a friend to get a room link you can send to anyone. Both players need only a browser." }
+              },
+              {
+                "@type": "Question",
+                "name": "Is Voltchess the same as Advanced Chess?",
+                "acceptedAnswer": { "@type": "Answer", "text": "No. Advanced Chess is a format where human players team up with chess engines. Voltchess is a chess variant: two people play, and the rules themselves are extended by cartridges." }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <!-- First visit (and ?about): show the landing page below instead of the game. A room link
+         or a returning player goes straight to the game. Runs before paint, so nothing flashes. -->
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var seen = false;
+        try { seen = localStorage.getItem('voltchess:seen') === '1'; } catch (e) {}
+        if (q.has('about') || (!seen && !q.has('room'))) document.documentElement.classList.add('landing');
+      })();
+    </script>
+
+    <style>
+      html:not(.landing) #landing { display: none; }
+      html.landing #root { display: none; }
+      html.landing, html.landing body { height: auto; min-height: 100%; }
+      #landing {
+        --l-bg: #0b0b10; --l-panel: #16171e; --l-line: #2a2b36; --l-ink: #f2f2f7; --l-muted: #9a9ab0;
+        --l-yellow: #fcee0a; --l-cyan: #00e5ff; --l-nc: #f5a524; --l-rs: #3cd98a; --l-bs: #9b7bff; --l-pr: #ff5fa2;
+        background: var(--l-bg); color: var(--l-ink); min-height: 100vh;
+        font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        user-select: text; -webkit-user-select: text;
+      }
+      #landing * { box-sizing: border-box; }
+      #landing a { color: var(--l-cyan); }
+      .l-wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+      .l-top { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; }
+      #landing .l-brand { display: flex; align-items: center; gap: 10px; color: var(--l-ink); text-decoration: none; font-weight: 800; font-size: 20px; letter-spacing: .02em; }
+      .l-brand img { width: 32px; height: 32px; }
+      .l-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 26px;
+        background: var(--l-yellow); color: #0b0b10 !important; text-decoration: none; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); border: 0; cursor: pointer; font-size: 15px;
+      }
+      .l-btn:hover { filter: brightness(1.08); }
+      .l-btn:focus-visible { outline: 2px solid var(--l-cyan); outline-offset: 3px; }
+      .l-btn.small { min-height: 40px; padding: 0 18px; font-size: 13px; }
+      .l-ghost { color: var(--l-ink) !important; text-decoration: none; font-weight: 600; padding: 12px 6px; }
+      .l-hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; padding: 40px 0 56px; }
+      .l-kicker { font: 700 12px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--l-cyan); }
+      .l-hero h1 { font-size: clamp(34px, 5.2vw, 58px); line-height: 1.04; margin: 14px 0 18px; letter-spacing: -.01em; }
+      .l-hero h1 em { font-style: normal; color: var(--l-yellow); }
+      .l-lead { font-size: 18px; color: #d4d4e0; max-width: 34em; margin: 0 0 26px; }
+      .l-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+      .l-fine { font-size: 13px; color: var(--l-muted); margin-top: 14px; }
+      .l-art { width: 100%; max-width: 420px; justify-self: center; }
+      .l-art svg { width: 100%; height: auto; display: block; }
+      #landing section { padding: 56px 0; border-top: 1px solid var(--l-line); }
+      #landing h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.15; margin: 0 0 10px; }
+      .l-sub { color: var(--l-muted); margin: 0 0 30px; max-width: 40em; }
+      .l-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; list-style: none; padding: 0; margin: 0; }
+      .l-steps li, .l-card, .l-feature { background: var(--l-panel); border: 1px solid var(--l-line); padding: 20px; }
+      .l-steps li::before { counter-increment: step; content: '0' counter(step); display: block; font: 800 13px ui-monospace, Menlo, monospace; color: var(--l-yellow); letter-spacing: .15em; margin-bottom: 8px; }
+      .l-steps h3, .l-card h3, .l-feature h3 { margin: 0 0 6px; font-size: 18px; }
+      .l-steps p, .l-card p, .l-feature p { margin: 0; color: #c4c4d2; font-size: 15px; }
+      .l-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+      .l-card { border-top: 4px solid var(--c); }
+      .l-code { display: inline-block; font: 800 12px ui-monospace, Menlo, monospace; letter-spacing: .12em; color: #0b0b10; background: var(--c); padding: 3px 7px; margin-bottom: 10px; }
+      .l-card .l-tag { color: var(--c); font-weight: 600; margin-bottom: 8px; }
+      .l-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .l-faq details { border-bottom: 1px solid var(--l-line); padding: 16px 0; }
+      .l-faq summary { cursor: pointer; font-weight: 700; font-size: 17px; list-style: none; }
+      .l-faq summary::-webkit-details-marker { display: none; }
+      .l-faq summary::before { content: '+'; color: var(--l-yellow); font-weight: 800; display: inline-block; width: 1.4em; }
+      .l-faq details[open] summary::before { content: '\2212'; }
+      .l-faq p { margin: 10px 0 0 1.4em; color: #c4c4d2; max-width: 46em; }
+      .l-final { text-align: center; }
+      .l-final .l-cta { justify-content: center; }
+      .l-foot { padding: 28px 0 40px; color: var(--l-muted); font-size: 13px; border-top: 1px solid var(--l-line); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+      @media (max-width: 860px) {
+        .l-hero { grid-template-columns: 1fr; padding-top: 16px; gap: 28px; }
+        .l-art { max-width: 320px; }
+        .l-cards { grid-template-columns: repeat(2, 1fr); }
+        .l-steps, .l-features { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 480px) {
+        .l-cards { grid-template-columns: 1fr; }
+        .l-top .l-btn { display: none; }
+        .l-cta .l-btn { width: 100%; }
+        #landing section { padding: 44px 0; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .l-leap { stroke-dasharray: 6 6; animation: l-dash 1.2s linear infinite; }
+        @keyframes l-dash { to { stroke-dashoffset: -24; } }
+      }
+    </style>
   </head>
   <body>
+    <!-- Landing page: plain HTML, so search engines and link previews read it without running the game. -->
+    <div id="landing">
+      <div class="l-wrap">
+        <header class="l-top">
+          <a class="l-brand" href="/" aria-label="Voltchess home"><img src="/icon.svg" alt="" width="32" height="32" />Voltchess</a>
+          <a class="l-btn small" href="/" data-play>Play now</a>
+        </header>
+
+        <main>
+          <div class="l-hero">
+            <div>
+              <span class="l-kicker">A new chess variant</span>
+              <h1>Chess, with <em>power&#8209;ups</em> you plug in.</h1>
+              <p class="l-lead">
+                Voltchess is real chess with one twist: before the game, you load rule-breaking cartridges into your
+                pieces. A knight that leaps further. A pawn that rams straight ahead. Each has only a few charges, so
+                you choose the moment that wins the game.
+              </p>
+              <div class="l-cta">
+                <a class="l-btn" href="/" data-play>Play now, free</a>
+                <a class="l-ghost" href="#how">How it works &darr;</a>
+              </div>
+              <p class="l-fine">No download, no sign-up needed. Works on phones, tablets and computers.</p>
+            </div>
+
+            <figure class="l-art" aria-label="A knight using the Camel Knight cartridge: a long leap of three squares and one to the side">
+              <svg viewBox="0 0 400 400" role="img" aria-hidden="true">
+                <defs>
+                  <marker id="l-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fcee0a" /></marker>
+                </defs>
+                <rect x="0" y="0" width="400" height="400" fill="#0f1015" />
+                <g fill="#16171e">
+                  <rect x="0" y="0" width="80" height="80" /><rect x="160" y="0" width="80" height="80" /><rect x="320" y="0" width="80" height="80" />
+                  <rect x="80" y="80" width="80" height="80" /><rect x="240" y="80" width="80" height="80" />
+                  <rect x="0" y="160" width="80" height="80" /><rect x="160" y="160" width="80" height="80" /><rect x="320" y="160" width="80" height="80" />
+                  <rect x="80" y="240" width="80" height="80" /><rect x="240" y="240" width="80" height="80" />
+                  <rect x="0" y="320" width="80" height="80" /><rect x="160" y="320" width="80" height="80" /><rect x="320" y="320" width="80" height="80" />
+                </g>
+                <rect x="160" y="80" width="80" height="80" fill="#fcee0a" fill-opacity=".14" stroke="#fcee0a" stroke-width="2" />
+                <path class="l-leap" d="M120 360 V120 H170" fill="none" stroke="#fcee0a" stroke-width="4" stroke-linejoin="round" marker-end="url(#l-arrow)" />
+                <g transform="translate(120 360)">
+                  <circle r="30" fill="#0b0b10" stroke="#fcee0a" stroke-width="3" />
+                  <path d="M-12 16 H14 L12 6 C12 -8 6 -16 -4 -18 L-6 -24 L-10 -16 C-16 -12 -18 -4 -14 0 L-4 -2 C-10 6 -12 10 -12 16 Z" fill="#fcee0a" />
+                </g>
+                <g transform="translate(200 120)">
+                  <circle r="26" fill="#1c1d26" stroke="#00e5ff" stroke-width="3" />
+                  <path d="M-10 14 H10 L8 4 H-8 Z M-6 2 H6 L4 -8 H-4 Z M-5 -10 A5 5 0 1 1 5 -10 A5 5 0 1 1 -5 -10" fill="#00e5ff" />
+                </g>
+                <g transform="translate(16 16)">
+                  <rect width="96" height="30" fill="#f5a524" />
+                  <text x="48" y="20" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="800" fill="#0b0b10" letter-spacing="1.5">NC-01</text>
+                </g>
+              </svg>
+              <figcaption class="l-fine">Camel Knight: three squares straight, one to the side, over anything in the way.</figcaption>
+            </figure>
+          </div>
+
+          <section id="how" aria-labelledby="how-title">
+            <h2 id="how-title">How it works</h2>
+            <p class="l-sub">Everything you know about chess still applies. The cartridges add a few moves that chess doesn't allow, and only a few times per game.</p>
+            <ol class="l-steps">
+              <li><h3>Load your cartridges</h3><p>Plug up to four cartridges into the mod bay, one for each kind of piece: knight, rook, bishop and pawn. Both sides get the same ones.</p></li>
+              <li><h3>Play normal chess</h3><p>Every piece keeps its usual moves and checkmate still wins. Both armies have the same cartridges, so it stays fair.</p></li>
+              <li><h3>Break one rule, at the right time</h3><p>Each piece can use its cartridge move a limited number of times. Spend the charge when it decides the game.</p></li>
+            </ol>
+          </section>
+
+          <section aria-labelledby="carts-title">
+            <h2 id="carts-title">The cartridges</h2>
+            <p class="l-sub">Four cartridges today, each tested across thousands of bot games before release. More are on the way.</p>
+            <div class="l-cards">
+              <article class="l-card" style="--c: var(--l-nc)"><span class="l-code">NC-01</span><h3>Camel Knight</h3><p class="l-tag">Knights grow a longer leg.</p><p>Keeps the usual L-shaped jump and gains a longer one: three squares in a straight line, then one to the side.</p></article>
+              <article class="l-card" style="--c: var(--l-rs)"><span class="l-code">RS-01</span><h3>Slipping Rook</h3><p class="l-tag">Rooks slip out of the corner.</p><p>Keeps its straight lines and gains a single diagonal step, to escape the corner before the files open.</p></article>
+              <article class="l-card" style="--c: var(--l-bs)"><span class="l-code">BS-01</span><h3>Shifting Bishop</h3><p class="l-tag">Bishops cross to the other colour.</p><p>Keeps its diagonals and gains one step straight up, down or sideways, landing on the other square colour.</p></article>
+              <article class="l-card" style="--c: var(--l-pr)"><span class="l-code">PR-01</span><h3>Battering Ram</h3><p class="l-tag">Pawns punch straight ahead.</p><p>Keeps its usual moves and can capture the piece standing directly in front of it. Locked pawns are no longer stuck.</p></article>
+            </div>
+          </section>
+
+          <section aria-labelledby="why-title">
+            <h2 id="why-title">Play it your way</h2>
+            <p class="l-sub">An online chess variant built for quick, real games against people.</p>
+            <div class="l-features">
+              <div class="l-feature"><h3>Quick match</h3><p>Find an opponent with the same cartridges in seconds, with a clock from 1-minute bullet to 15-minute rapid, or no clock at all.</p></div>
+              <div class="l-feature"><h3>Play a friend</h3><p>Get a room link and send it to anyone. They join straight from the link, in their browser.</p></div>
+              <div class="l-feature"><h3>Keep your record</h3><p>Sign in with Google to pick a username, track wins, losses and draws, and replay your latest game move by move.</p></div>
+            </div>
+          </section>
+
+          <section class="l-faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Questions</h2>
+            <details open><summary>What is Voltchess?</summary><p>Voltchess (also written Volt Chess) is a new chess variant played online. It uses the normal chess rules, plus cartridges: small rule upgrades you plug into one kind of piece, such as a knight that can also leap three squares and one to the side.</p></details>
+            <details><summary>Is Voltchess free?</summary><p>Yes. Voltchess is free and runs in any modern browser on phones, tablets and computers. There is nothing to download, and you can play as a guest without an account.</p></details>
+            <details><summary>How is it different from other chess variants?</summary><p>Variants such as Chess960, Duck Chess or Fog of War change the rules the same way for every game. In Voltchess you choose which cartridges a game uses, and each piece can use its cartridge move only a few times, so the rule-breaking moves are rare, planned moments rather than constant chaos.</p></details>
+            <details><summary>Can I play against friends?</summary><p>Yes. Use Quick match to play someone online within seconds, or Play a friend to get a room link you can send to anyone. Both players need only a browser.</p></details>
+            <details><summary>Is Voltchess the same as Advanced Chess?</summary><p>No. Advanced Chess is a format where human players team up with chess engines. Voltchess is a chess variant: two people play, and the rules themselves are extended by cartridges.</p></details>
+          </section>
+
+          <section class="l-final" aria-labelledby="final-title">
+            <h2 id="final-title">Your first game is one tap away.</h2>
+            <p class="l-sub" style="margin-left:auto;margin-right:auto">You start with classic chess. A short tour shows you how to plug in your first cartridge.</p>
+            <div class="l-cta"><a class="l-btn" href="/" data-play>Play Voltchess now</a></div>
+          </section>
+        </main>
+
+        <footer class="l-foot">
+          <span>&copy; 2026 Voltchess &middot; voltchess.com</span>
+          <span>A free online chess variant with plug-in power-ups.</span>
+        </footer>
+      </div>
+    </div>
+
     <div id="root"></div>
+    <script>
+      // "Play" on the landing page: remember the visit and start the game in place (main.tsx waits for this event).
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest && e.target.closest('[data-play]');
+        if (!a || !document.documentElement.classList.contains('landing')) return;
+        e.preventDefault();
+        try { localStorage.setItem('voltchess:seen', '1'); } catch (err) {}
+        if (location.search.indexOf('about') !== -1) history.replaceState(null, '', '/');
+        document.documentElement.classList.remove('landing');
+        window.scrollTo(0, 0);
+        window.dispatchEvent(new Event('voltchess:play'));
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
