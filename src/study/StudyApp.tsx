@@ -217,19 +217,37 @@ function Placeholder() {
   );
 }
 
-function useBoardFit(max = 560) {
-  const ref = useRef<HTMLDivElement>(null);
+/**
+ * Board size: as wide as the panel allows (at most `max`), and short enough that the whole
+ * walkthrough (title, board, controls, moves, tablebase, source) fits the panel's height.
+ * Everything around the board has a fixed height, so it's measured once per layout as
+ * walkthrough height minus board height. On desktop the panel is exactly the space under the
+ * header; when stacked on a phone, the window height is the limit.
+ */
+function useBoardFit(max = 440) {
+  const boardRef = useRef<HTMLDivElement>(null);
+  const walkRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(0);
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const fit = () => setSize(Math.floor(Math.min(el.clientWidth, max, innerHeight - 140) / 8) * 8);
+    const board = boardRef.current;
+    const walk = walkRef.current;
+    const panel = walk?.parentElement;
+    if (!board || !walk || !panel) return;
+    const fit = () => {
+      const chrome = walk.offsetHeight - board.offsetHeight;
+      const stacked = innerWidth <= 860; // same breakpoint as study.css
+      const room = (stacked ? innerHeight : panel.clientHeight) - chrome;
+      const s = Math.floor(Math.max(160, Math.min(board.clientWidth, max, room)) / 8) * 8;
+      setSize((prev) => (prev === s ? prev : s));
+    };
     fit();
     const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
+    ro.observe(panel);
+    ro.observe(board);
+    addEventListener('resize', fit);
+    return () => (ro.disconnect(), removeEventListener('resize', fit));
   }, [max]);
-  return [ref, size] as const;
+  return { boardRef, walkRef, size };
 }
 
 function Walkthrough({ line: base }: { line: StudyLine }) {
@@ -239,7 +257,7 @@ function Walkthrough({ line: base }: { line: StudyLine }) {
   const positions = useMemo(() => linePositions(line), [line]);
   const [ply, setPly] = useState(0);
   const [flipped, setFlipped] = useState(base.orientation === 'black');
-  const [boxRef, size] = useBoardFit();
+  const { boardRef, walkRef, size } = useBoardFit();
   const last = line.moves.length;
 
   const go = useCallback((p: number) => setPly(Math.max(0, Math.min(last, p))), [last]);
@@ -298,7 +316,7 @@ function Walkthrough({ line: base }: { line: StudyLine }) {
   }, [line]);
 
   return (
-    <div className="walk">
+    <div className="walk" ref={walkRef}>
       <header className="walk-head">
         <span className="kicker">{line.category === 'opening' ? `Opening · ${line.eco}` : `${line.category === 'endgame' ? 'Endgame' : 'Middlegame'} puzzle · rated ${line.rating}`}</span>
         <h2>{line.name}</h2>
@@ -307,7 +325,7 @@ function Walkthrough({ line: base }: { line: StudyLine }) {
         )}
       </header>
 
-      <div className="walk-board" ref={boxRef}>
+      <div className="walk-board" ref={boardRef} style={size ? { height: size } : undefined}>
         {size > 0 && (
           <div style={{ width: size, height: size }}>
             <GameCanvas
@@ -391,7 +409,13 @@ function TablebasePanel({ fen, atEnd, lastPly, onExtend }: { fen: string; atEnd:
     return () => (clearTimeout(t), ac.abort());
   }, [fen, pieces]);
 
-  if (pieces > TABLEBASE_MAX_PIECES) return null;
+  if (pieces > TABLEBASE_MAX_PIECES)
+    return (
+      <div className="walk-tb is-idle">
+        <strong>Endgame tablebase</strong>
+        <span>Answers positions with {TABLEBASE_MAX_PIECES} pieces or fewer ({pieces} now).</span>
+      </div>
+    );
   return (
     <div className="walk-tb">
       <strong>Endgame tablebase</strong>

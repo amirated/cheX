@@ -9,6 +9,8 @@
 .study .ghost:disabled { opacity: .5; cursor: default; }
 
 .study-grid { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 32px; align-items: start; }
+/* Let long one-line labels (ellipsised list rows) shrink instead of widening the page. */
+.study-grid > * { min-width: 0; }
 .study-list h1 { font-size: clamp(28px, 3.4vw, 38px); margin: 8px 0 6px; }
 .study-intro { margin: 0 0 16px; font-size: 15px; }
 
@@ -41,16 +43,25 @@
 .si-meta b { color: var(--cyan); font-weight: 700; margin-right: 8px; font-family: ui-monospace, Menlo, monospace; }
 .study-more { margin-top: 10px; width: 100%; }
 
-.study-board-panel { position: sticky; top: 12px; }
+/* Desktop: the page itself never scrolls. The list scrolls inside its column and the
+   walkthrough fills the other column, with the board sized to fit it (useBoardFit). */
+@media (min-width: 861px) {
+  html, body { height: 100%; overflow: hidden; }
+  .study { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-bottom: 16px; }
+  .study-grid { flex: 1; min-height: 0; }
+  .study-list { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  .study-items { flex: 1; min-height: 0; max-height: none; }
+  .study-board-panel { height: 100%; min-height: 0; overflow: hidden; }
+}
 .study-placeholder { border: 1px dashed var(--line); padding: 48px 24px; text-align: center; color: var(--muted); }
 .study-keys, .study-placeholder p { color: var(--muted); }
 kbd {
   font: 600 12px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 6px; color: var(--ink);
 }
 
-.walk { display: flex; flex-direction: column; gap: 10px; }
-.walk-head h2 { margin: 4px 0 0; padding: 0; border: 0; font-size: clamp(20px, 2.4vw, 26px); }
-.walk-themes { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.walk { display: flex; flex-direction: column; gap: 8px; }
+.walk-head h2 { margin: 2px 0 0; padding: 0; border: 0; font-size: 20px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.walk-themes { margin: 2px 0 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .walk-board { width: 100%; display: flex; justify-content: center; }
 .walk-nav { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .walk-nav button {
@@ -58,15 +69,19 @@ kbd {
 }
 .walk-nav button:disabled { opacity: .35; cursor: default; }
 .walk-nav button:not(:disabled):hover { border-color: var(--cyan); }
-.walk-pos { min-width: 110px; text-align: center; font: 700 16px ui-monospace, Menlo, monospace; }
+.walk-pos { width: 130px; white-space: nowrap; overflow: hidden; text-align: center; font: 700 16px ui-monospace, Menlo, monospace; }
 .walk-pos small { color: var(--muted); font-weight: 400; margin-left: 4px; }
-.walk-note { margin: 0; text-align: center; font-size: 14px; color: var(--soft); }
+/* Fixed heights below the board: stepping through moves must never move the board or the buttons. */
+.walk-note {
+  margin: 0; text-align: center; font-size: 14px; color: var(--soft); height: 20px; line-height: 20px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .walk-note.role-solution { color: var(--yellow); font-weight: 700; }
 .walk-note.role-tablebase { color: var(--cyan); }
 
 .study-moves {
   list-style: none; margin: 0; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px;
-  background: var(--panel); border: 1px solid var(--line); max-height: 180px; overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); height: 76px; overflow-y: auto; align-content: start;
 }
 .study-moves li { display: grid; grid-template-columns: 32px 1fr 1fr; align-items: center; }
 .mv-no { color: var(--muted); font: 13px ui-monospace, Menlo, monospace; }
@@ -77,9 +92,12 @@ kbd {
 .mv.is-current { background: var(--yellow); color: #0b0b10; }
 
 .walk-tb {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 12px; border: 1px solid var(--line);
-  border-left: 3px solid var(--cyan); font-size: 14px; color: var(--soft);
+  display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 4px 14px; padding: 6px 12px; border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan); font-size: 14px; color: var(--soft); height: 64px; overflow: hidden;
 }
+.walk-tb.is-idle { border-left-color: var(--line); color: var(--muted); }
+.walk-tb.is-idle strong { color: var(--muted); }
+.walk-tb .ghost { padding: 4px 10px; font-size: 13px; }
 .walk-tb strong { color: var(--cyan); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .walk-tb b { color: var(--ink); }
 .walk-source { margin: 0; font-size: 12px; color: var(--muted); }
