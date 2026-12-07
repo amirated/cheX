@@ -1,0 +1,59 @@
+/* Shared look for the static content pages (/chess-variants/, /rules/). Matches the landing page in index.html. */
+:root {
+  --bg: #0b0b10; --panel: #16171e; --line: #2a2b36; --ink: #f2f2f7; --muted: #9a9ab0; --soft: #c9c9d6;
+  --yellow: #fcee0a; --cyan: #00e5ff; --nc: #f5a524; --rs: #3cd98a; --bs: #9b7bff; --pr: #ff5fa2;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+a { color: var(--cyan); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 20px; }
+.brand img { width: 30px; height: 30px; }
+.top nav { display: flex; align-items: center; gap: 18px; font-size: 15px; }
+.top nav a:not(.btn) { color: var(--soft); text-decoration: none; }
+.top nav a:not(.btn):hover, .top nav a[aria-current] { color: var(--ink); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px;
+  background: var(--yellow); color: #0b0b10 !important; text-decoration: none; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 14px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.crumbs { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+.crumbs a { color: var(--muted); }
+.kicker { font: 700 12px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--cyan); }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.08; margin: 12px 0 16px; }
+h2 { font-size: clamp(24px, 3.2vw, 30px); line-height: 1.2; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 20px; margin: 28px 0 6px; }
+p, li { color: var(--soft); }
+strong { color: var(--ink); }
+.lead { font-size: 19px; color: #dcdce6; }
+.meta { font-size: 14px; color: var(--muted); }
+.toc { background: var(--panel); border: 1px solid var(--line); padding: 14px 20px; margin: 24px 0; }
+.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+.toc li { margin: 2px 0; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0 8px; font-size: 15px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+td { color: var(--soft); }
+.table-scroll { overflow-x: auto; }
+.variant { border-left: 3px solid var(--line); padding-left: 16px; margin: 22px 0; }
+.variant h3 { margin-top: 0; }
+.variant .where { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.variant.ours { border-left-color: var(--yellow); }
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 18px 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); padding: 16px 18px; }
+.card h3 { margin: 6px 0 6px; }
+.card p, .card li { font-size: 15px; margin: 6px 0; }
+.card ul { padding-left: 18px; margin: 8px 0 0; }
+.code { display: inline-block; font: 800 12px ui-monospace, Menlo, monospace; letter-spacing: .12em; color: #0b0b10; background: var(--c); padding: 3px 7px; }
+.callout { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--yellow); padding: 16px 20px; margin: 28px 0; }
+.callout p { margin: 0 0 12px; }
+.foot { margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
+.foot a { color: var(--muted); }
+@media (max-width: 640px) {
+  .toc ol { columns: 1; }
+  .cards { grid-template-columns: 1fr; }
+  .top nav a.hide-sm { display: none; }
+}

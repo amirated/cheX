@@ -134,6 +134,9 @@
       .l-btn:hover { filter: brightness(1.08); }
       .l-btn:focus-visible { outline: 2px solid var(--l-cyan); outline-offset: 3px; }
       .l-btn.small { min-height: 40px; padding: 0 18px; font-size: 13px; }
+      .l-nav { display: flex; align-items: center; gap: 18px; font-size: 15px; }
+      #landing .l-nav a:not(.l-btn) { color: #c9c9d6; text-decoration: none; }
+      #landing .l-foot a { color: var(--l-muted); }
       .l-ghost { color: var(--l-ink) !important; text-decoration: none; font-weight: 600; padding: 12px 6px; }
       .l-hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; padding: 40px 0 56px; }
       .l-kicker { font: 700 12px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--l-cyan); }
@@ -175,6 +178,7 @@
       @media (max-width: 480px) {
         .l-cards { grid-template-columns: 1fr; }
         .l-top .l-btn { display: none; }
+        .l-nav { gap: 14px; font-size: 14px; }
         .l-cta .l-btn { width: 100%; }
         #landing section { padding: 44px 0; }
       }
@@ -190,7 +194,11 @@
       <div class="l-wrap">
         <header class="l-top">
           <a class="l-brand" href="/" aria-label="Voltchess home"><img src="/icon.svg" alt="" width="32" height="32" />Voltchess</a>
-          <a class="l-btn small" href="/" data-play>Play now</a>
+          <nav class="l-nav" aria-label="Site">
+            <a href="/chess-variants/">Chess variants</a>
+            <a href="/rules/">Rules</a>
+            <a class="l-btn small" href="/" data-play>Play now</a>
+          </nav>
         </header>
 
         <main>
@@ -244,7 +252,7 @@
 
           <section id="how" aria-labelledby="how-title">
             <h2 id="how-title">How it works</h2>
-            <p class="l-sub">Everything you know about chess still applies. The cartridges add a few moves that chess doesn't allow, and only a few times per game.</p>
+            <p class="l-sub">Everything you know about chess still applies. The cartridges add a few moves that chess doesn't allow, and only a few times per game. <a href="/rules/">Read the full rules</a>.</p>
             <ol class="l-steps">
               <li><h3>Load your cartridges</h3><p>Plug up to four cartridges into the mod bay, one for each kind of piece: knight, rook, bishop and pawn. Both sides get the same ones.</p></li>
               <li><h3>Play normal chess</h3><p>Every piece keeps its usual moves and checkmate still wins. Both armies have the same cartridges, so it stays fair.</p></li>
@@ -277,7 +285,7 @@
             <h2 id="faq-title">Questions</h2>
             <details open><summary>What is Voltchess?</summary><p>Voltchess (also written Volt Chess) is a new chess variant played online. It uses the normal chess rules, plus cartridges: small rule upgrades you plug into one kind of piece, such as a knight that can also leap three squares and one to the side.</p></details>
             <details><summary>Is Voltchess free?</summary><p>Yes. Voltchess is free and runs in any modern browser on phones, tablets and computers. There is nothing to download, and you can play as a guest without an account.</p></details>
-            <details><summary>How is it different from other chess variants?</summary><p>Variants such as Chess960, Duck Chess or Fog of War change the rules the same way for every game. In Voltchess you choose which cartridges a game uses, and each piece can use its cartridge move only a few times, so the rule-breaking moves are rare, planned moments rather than constant chaos.</p></details>
+            <details><summary>How is it different from other chess variants?</summary><p>Variants such as Chess960, Duck Chess or Fog of War change the rules the same way for every game. In Voltchess you choose which cartridges a game uses, and each piece can use its cartridge move only a few times, so the rule-breaking moves are rare, planned moments rather than constant chaos. See <a href="/chess-variants/">our guide to chess variants</a> for how they compare.</p></details>
             <details><summary>Can I play against friends?</summary><p>Yes. Use Quick match to play someone online within seconds, or Play a friend to get a room link you can send to anyone. Both players need only a browser.</p></details>
             <details><summary>Is Voltchess the same as Advanced Chess?</summary><p>No. Advanced Chess is a format where human players team up with chess engines. Voltchess is a chess variant: two people play, and the rules themselves are extended by cartridges.</p></details>
           </section>
@@ -291,7 +299,7 @@
 
         <footer class="l-foot">
           <span>&copy; 2026 Voltchess &middot; voltchess.com</span>
-          <span>A free online chess variant with plug-in power-ups.</span>
+          <span><a href="/chess-variants/">Chess variants guide</a> &middot; <a href="/rules/">Voltchess rules</a></span>
         </footer>
       </div>
     </div>

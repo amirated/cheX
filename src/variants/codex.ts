@@ -21,7 +21,7 @@ export const RULES: RuleSection[] = [
   {
     title: 'Cartridges',
     body: [
-      'A mod is a cartridge that enhances one kind of piece. Plug up to three into the mod bay; with an empty bay you play classic chess.',
+      'A mod is a cartridge that enhances one kind of piece. Plug up to four into the mod bay, one per slot; with an empty bay you play classic chess.',
       'Online, the mods are fixed when the room is created and stay for every rematch in that room. Quick match only pairs players running the same cartridges.',
     ],
   },
