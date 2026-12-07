@@ -134,6 +134,7 @@
       .l-btn:hover { filter: brightness(1.08); }
       .l-btn:focus-visible { outline: 2px solid var(--l-cyan); outline-offset: 3px; }
       .l-btn.small { min-height: 40px; padding: 0 18px; font-size: 13px; }
+      .l-nav a { white-space: nowrap; }
       .l-nav { display: flex; align-items: center; gap: 18px; font-size: 15px; }
       #landing .l-nav a:not(.l-btn) { color: #c9c9d6; text-decoration: none; }
       #landing .l-foot a { color: var(--l-muted); }
@@ -179,6 +180,7 @@
         .l-cards { grid-template-columns: 1fr; }
         .l-top .l-btn { display: none; }
         .l-nav { gap: 14px; font-size: 14px; }
+        #landing .l-nav .l-hide-sm { display: none; }
         .l-cta .l-btn { width: 100%; }
         #landing section { padding: 44px 0; }
       }
@@ -195,8 +197,9 @@
         <header class="l-top">
           <a class="l-brand" href="/" aria-label="Voltchess home"><img src="/icon.svg" alt="" width="32" height="32" />Voltchess</a>
           <nav class="l-nav" aria-label="Site">
-            <a href="/chess-variants/">Chess variants</a>
-            <a href="/rules/">Rules</a>
+            <a href="/chess-variants/" class="l-hide-sm">Chess variants</a>
+            <a href="/rules/" class="l-hide-sm">Rules</a>
+            <a href="/study/">Study</a>
             <a class="l-btn small" href="/" data-play>Play now</a>
           </nav>
         </header>
@@ -299,7 +302,7 @@
 
         <footer class="l-foot">
           <span>&copy; 2026 Voltchess &middot; voltchess.com</span>
-          <span><a href="/chess-variants/">Chess variants guide</a> &middot; <a href="/rules/">Voltchess rules</a></span>
+          <span><a href="/chess-variants/">Chess variants guide</a> &middot; <a href="/rules/">Voltchess rules</a> &middot; <a href="/study/">Study openings and endgames</a></span>
         </footer>
       </div>
     </div>

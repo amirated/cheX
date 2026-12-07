@@ -27,6 +27,19 @@ First-time visitors see a landing page; everyone else goes straight to the game.
 - `public/robots.txt` and `public/sitemap.xml` (update `lastmod` when the landing page changes), PNG icons for browsers that skip SVG (`favicon-48.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`).
 - A first-time player starts with an empty mod bay (classic chess) and gets a five-step tour of the bay (`components/mods/CartridgeTour.tsx`): what the slots are, plugging in the Camel Knight themselves, what it changes, and that both sides share the cartridges. Shown once per device (`voltchess:tour`); "Skip tour" ends it.
 
+## Study page (/study/)
+
+A separate page for stepping through classical chess lines with the arrow keys (← → step, Home/End or ↑/↓ jump, F flips the board). Standard chess only, no cartridges. Built as a second Vite entry (`study/index.html` → `src/study/`), so it shares the board renderer with the game but loads none of the game's code.
+
+**Unified format** (`src/study/schema.ts`): every line, whatever its source, is a `StudyLine` with an id, category (`opening` | `middlegame` | `endgame`), name, optional ECO / family / variation (openings) or rating / themes (puzzles), `startFen`, `orientation`, and `moves[]`. Each move has `ply`, `uci`, `san`, the `fen` after it, and a `role`: `theory`, `setup` (the opponent's move that creates a puzzle), `solution`, `reply` or `tablebase`. Collections live in `public/study-data/{openings,middlegames,endgames}.json` as `StudyCollection`s (version, provenance, count, lines).
+
+**Importers** (`scripts/study/`, pure helpers in `lib.ts`, tested in `tests/study.test.ts`):
+
+- `npm run study:openings`: downloads `a.tsv`–`e.tsv` from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0), validates every line with chess.js, and writes ~3,900 openings. `--dir <folder>` reads local copies instead.
+- `npm run study:puzzles`: streams the [Lichess puzzle database](https://database.lichess.org/#puzzles) (`lichess_db_puzzle.csv.zst`, CC0) and keeps 300 puzzles per theme (`middlegame`, `endgame`, `rookEndgame`, `pawnEndgame`; Lichess has no fianchetto puzzle theme, so fianchetto lines come from the openings), spread evenly over five rating bands, only well-rated ones (popularity ≥ 80, ≥ 300 plays, rating deviation ≤ 90). It stops reading as soon as every theme is full, so it doesn't download the whole file. Puzzles with an endgame theme go to `endgames.json`, the rest to `middlegames.json`. Ctrl+C stops early and saves what it has picked so far. Options: `--file <local .csv or .csv.zst>`, `--per-theme N`, `--themes a,b,c`. Needs Node 22.15+ (built-in zstd) or the `zstd` command.
+
+**Endgame tablebase** (`src/study/tablebase.ts`): `probeTablebase(fen)` asks [tablebase.lichess.ovh](https://tablebase.lichess.ovh) about any position with up to 7 pieces and returns the result category, DTZ/DTM and every legal move, best first (`null` above 7 pieces). `tablebaseLine(fen, maxPlies)` plays the best move repeatedly and returns the continuation as study moves. Results are cached per FEN and a rate-limit answer (429) is retried once. On the page, any position with 7 or fewer pieces shows the verdict and best move, and at the end of a line "Continue with perfect play" extends it from the tablebase.
+
 ## Accounts and profile
 
 Players can sign in with Google (Firebase Auth) or continue as a guest; the choice is offered once, on the first visit. A signed-in player must pick a unique, permanent username (3–16 letters, digits or `_`, checked live) before playing: the screen stays up until they do, and the only way past it is signing out to play as a guest. The server enforces the same rule. The profile button in the header opens the profile: won / lost / drawn totals, the match log, and a move-by-move replay of the most recent game (only that one is kept with its moves). Online player bars show usernames; guests show as "Guest".
