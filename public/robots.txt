@@ -1,4 +1,4 @@
-# Everything public may be indexed. Room links (/?room=…) all point their canonical at the home page.
+# Everything public may be indexed. Room links (/?room=...) all point their canonical at the home page.
 User-agent: *
 Allow: /
 

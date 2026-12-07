@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0b10" />
+    <title>Voltchess Rules: Cartridges, Charges and Cooldowns</title>
+    <meta name="description" content="How to play Voltchess, the chess variant with plug-in power-ups: the four cartridges, how charges and cooldowns work, and how check and mate change." />
+    <link rel="canonical" href="https://voltchess.com/rules/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Voltchess" />
+    <meta property="og:url" content="https://voltchess.com/rules/" />
+    <meta property="og:title" content="Voltchess rules: cartridges, charges and cooldowns" />
+    <meta property="og:description" content="The complete rules of Voltchess, the chess variant with plug-in power-ups." />
+    <meta property="og:image" content="https://voltchess.com/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/site.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Article",
+            "headline": "Voltchess rules: cartridges, charges and cooldowns",
+            "description": "The complete rules of Voltchess, the chess variant with plug-in power-ups.",
+            "url": "https://voltchess.com/rules/",
+            "image": "https://voltchess.com/og-image.png",
+            "datePublished": "2026-12-03",
+            "dateModified": "2026-12-03",
+            "author": { "@type": "Organization", "name": "Voltchess", "url": "https://voltchess.com/" },
+            "publisher": { "@type": "Organization", "name": "Voltchess", "url": "https://voltchess.com/" },
+            "about": { "@id": "https://voltchess.com/#game" },
+            "isPartOf": { "@id": "https://voltchess.com/#website" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Voltchess", "item": "https://voltchess.com/" },
+              { "@type": "ListItem", "position": 2, "name": "Rules", "item": "https://voltchess.com/rules/" }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30" />Voltchess</a>
+        <nav aria-label="Site">
+          <a href="/chess-variants/" class="hide-sm">Chess variants</a>
+          <a href="/rules/" aria-current="page" class="hide-sm">Rules</a>
+          <a class="btn" href="/">Play</a>
+        </nav>
+      </header>
+
+      <main>
+        <p class="crumbs"><a href="/">Voltchess</a> / Rules</p>
+        <span class="kicker">How to play</span>
+        <h1>Voltchess rules: cartridges, charges and cooldowns</h1>
+        <p class="lead">
+          Voltchess is a chess variant. Every rule of chess applies, and cartridges add one extra move to one kind of piece.
+          That extra move can only be used a few times, so knowing when to spend it is the game.
+        </p>
+
+        <h2 id="basics">The basics</h2>
+        <ul>
+          <li>The board, pieces, starting position and every rule of chess stay the same: check, checkmate, stalemate, castling, en passant, promotion, the 50-move rule and the clock.</li>
+          <li>Before the game, cartridges are plugged into the <strong>mod bay</strong>. It has four slots, one each for knights, rooks, bishops and pawns. With an empty bay you play classic chess.</li>
+          <li><strong>Both sides get the same cartridges.</strong> Online, the cartridges are fixed when the room is created and stay the same for every rematch in that room. Quick match only pairs players running the same cartridges.</li>
+        </ul>
+
+        <h2 id="cartridges">The four cartridges</h2>
+        <p>Each cartridge keeps the piece's normal moves and adds one new move.</p>
+        <div class="cards">
+          <article class="card" style="--c: var(--nc)">
+            <span class="code">NC-01</span>
+            <h3>Camel Knight</h3>
+            <p>Knights can also make a <strong>camel leap</strong>: three squares in one direction and one square at a right angle.</p>
+            <ul>
+              <li>The leap jumps over pieces and can capture.</li>
+              <li>Watch your king early: a ready knight on d4 or f4 attacks e1, and one on d5 or f5 attacks e8.</li>
+            </ul>
+          </article>
+          <article class="card" style="--c: var(--rs)">
+            <span class="code">RS-01</span>
+            <h3>Slipping Rook</h3>
+            <p>Rooks can also <strong>slip</strong>: one step diagonally, onto an empty square or an enemy piece.</p>
+            <ul>
+              <li>Useful for getting a rook out of the corner before the files open.</li>
+              <li>A slip counts as moving the rook, so that rook can no longer castle.</li>
+            </ul>
+          </article>
+          <article class="card" style="--c: var(--bs)">
+            <span class="code">BS-01</span>
+            <h3>Shifting Bishop</h3>
+            <p>Bishops can also <strong>shift</strong>: one step up, down, left or right, onto an empty square or an enemy piece.</p>
+            <ul>
+              <li>A shift changes the bishop's square colour, so both bishops can end up on the same colour.</li>
+            </ul>
+          </article>
+          <article class="card" style="--c: var(--pr)">
+            <span class="code">PR-01</span>
+            <h3>Battering Ram</h3>
+            <p>Pawns can also <strong>ram</strong>: capture the enemy piece directly in front of them, one square straight ahead.</p>
+            <ul>
+              <li>A ram only captures. Moving forward to an empty square, the two-square first move and en passant work as normal.</li>
+              <li>Ramming onto the last rank promotes, like any pawn move.</li>
+            </ul>
+          </article>
+        </div>
+
+        <h2 id="charges">Charges</h2>
+        <ul>
+          <li>Every piece with a cartridge carries <strong>charges</strong>. Using the cartridge move spends one; the piece's ordinary moves are always free.</li>
+          <li>Charges belong to each piece, not to the piece type. With the Camel Knight at level 1, each of your two knights can leap once.</li>
+          <li>A pawn that promotes into a piece with a cartridge arrives with full charges.</li>
+        </ul>
+
+        <h2 id="cooldown">Cooldown</h2>
+        <p>
+          After spending a charge, the piece cools down: it must sit out one of your turns before it can use its next charge. It
+          can still make its ordinary moves while cooling down. Cooldowns only matter at level 2 and above, where a piece has
+          more than one charge.
+        </p>
+
+        <h2 id="check">Check, mate and threats</h2>
+        <ul>
+          <li>A piece threatens squares with its cartridge move only if it could use that move on its next turn. A piece that is cooling down or out of charges threatens only with its ordinary moves.</li>
+          <li>That one rule settles check, pins, checkmate and stalemate. For example, a knight that is ready to leap gives check from three squares away.</li>
+          <li>A king and a single piece with charges left still count as enough material to checkmate.</li>
+        </ul>
+
+        <h2 id="levels">Levels</h2>
+        <table>
+          <thead><tr><th>Level</th><th>Charges per piece</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>1</td></tr>
+            <tr><td>2</td><td>2</td></tr>
+            <tr><td>3</td><td>3</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Levels will come from player progression. Progression isn't live yet, so everyone currently plays at level 1. When two
+          players meet, both play at the lower of their two levels, so the rules are always the same on both sides.
+        </p>
+
+        <h2 id="reading">Reading the board</h2>
+        <ul>
+          <li>Chips on a piece show its charges: bright means ready, dim means cooling down, hollow means spent.</li>
+          <li>When you pick up a piece with a cartridge, the moves that cost a charge are drawn as diamonds in the cartridge's colour.</li>
+          <li>In the move list, ◆ marks a move that spent a charge.</li>
+        </ul>
+
+        <h2 id="balance">How the cartridges were balanced</h2>
+        <p>
+          Each cartridge was tested over 1,000 games between chess bots before release, measuring how often games end in a
+          draw, how long they last, and whether White or Black gains an edge. For example, the Camel Knight lowered the draw rate
+          from 16% to 10%, made knights worth about five pawns, and left the balance between White and Black unchanged.
+        </p>
+
+        <div class="callout">
+          <p><strong>Ready to play?</strong> Start with classic chess and plug in your first cartridge; a short tour shows you how. New to variants? <a href="/chess-variants/">See how Voltchess compares with other chess variants</a>.</p>
+          <a class="btn" href="/">Play Voltchess</a>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <span>&copy; 2026 <a href="/">Voltchess</a>: a free online chess variant with plug-in power-ups.</span>
+        <span><a href="/chess-variants/">Chess variants</a> · <a href="/rules/">Rules</a></span>
+      </footer>
+    </div>
+  </body>
+</html>
