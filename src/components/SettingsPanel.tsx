@@ -31,7 +31,18 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const prefs = usePreferences();
 
   return (
-    <section className="settings" aria-label="Display settings">
+    <section className="settings" aria-label="Menu and settings">
+      {/* The way out of the game: the home page (landing, via ?about) and the content pages. */}
+      <nav className="settings-group" aria-label="VoltChess">
+        <span className="settings-label">VoltChess</span>
+        <div className="settings-links">
+          <a href="/?about">Home</a>
+          <a href="/study/">Study</a>
+          <a href="/rules/">Rules</a>
+          <a href="/chess-variants/">Chess variants</a>
+        </div>
+      </nav>
+
       <div className="settings-group" role="radiogroup" aria-label="Theme">
         <span className="settings-label">Theme</span>
         <div className="settings-options">
@@ -127,7 +138,7 @@ export function SettingsButton({ open, onClick }: { open: boolean; onClick: () =
     <button
       type="button"
       className={`icon-btn${open ? ' is-on' : ''}`}
-      aria-label="Display settings"
+      aria-label="Menu and settings"
       aria-expanded={open}
       onClick={onClick}
     >

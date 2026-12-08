@@ -7,7 +7,7 @@ export function FullscreenButton() {
   return (
     <button
       type="button"
-      className={`icon-btn${active ? ' is-on' : ''}`}
+      className={`icon-btn fullscreen-btn${active ? ' is-on' : ''}`}
       aria-label={active ? 'Exit fullscreen (F)' : 'Fullscreen (F)'}
       aria-pressed={active}
       title={active ? 'Exit fullscreen (F)' : 'Fullscreen (F)'}

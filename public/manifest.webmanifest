@@ -1,6 +1,6 @@
 {
-  "name": "Voltchess",
-  "short_name": "Voltchess",
+  "name": "VoltChess",
+  "short_name": "VoltChess",
   "description": "A new chess variant: plug rule-breaking cartridges into your pieces and play real opponents.",
   "start_url": "/",
   "display": "fullscreen",

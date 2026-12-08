@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { TransportMeta } from '../net/transport';
 import { formatTimeControl, type TimeControl } from '../types/clock';
-import type { Color } from '../types/game';
 import { modInfo } from '../variants/catalog';
 import { TimeControlPicker } from './TimeControlPicker';
 
@@ -26,8 +25,6 @@ interface Props {
   mods: string[];
 }
 
-const cap = (c: Color) => (c === 'white' ? 'White' : 'Black');
-
 function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -40,9 +37,8 @@ function Elapsed({ since }: { since: number }) {
 
 /** Local mode: quick match / play a friend. Online mode: room, seat, opponent presence, invite. */
 export function OnlineBar(props: Props) {
-  const { meta, creating, createError, searching, timeControl, matched, over, mods } = props;
+  const { meta, creating, createError, searching, mods } = props;
   const modLabel = mods.length ? mods.map((id) => modInfo(id)?.code ?? id).join(' + ') : 'Classic';
-  const [copied, setCopied] = useState(false);
   const [picking, setPicking] = useState<'match' | 'friend' | null>(null);
 
   if (meta.mode === 'local') {
@@ -100,15 +96,55 @@ export function OnlineBar(props: Props) {
     );
   }
 
-  const opp = meta.seat ? (meta.seat === 'white' ? meta.presence?.black : meta.presence?.white) : null;
-  const oppLabel = !meta.seat ? null : !opp?.taken ? 'Waiting for opponent' : opp.connected ? 'Opponent online' : 'Opponent offline';
-  const dot = meta.connection !== 'connected' ? 'off' : !meta.seat ? 'on' : opp?.connected ? 'on' : 'wait';
-  const tcLabel = timeControl ? ` · ${formatTimeControl(timeControl)}` : timeControl === null ? ' · No clock' : '';
+  // Online, the match details and buttons live on the opponent's bar (see matchDetail and
+  // MatchActions below), so this row disappears and the game has two rows above the board.
+  return null;
+}
+
+/** Second line of the opponent's bar: which match this is, and any connection news. */
+export function matchDetail(meta: TransportMeta, matched: boolean, timeControl: TimeControl | null | undefined): string {
+  const tc = timeControl ? formatTimeControl(timeControl) : timeControl === null ? 'No clock' : '';
+  const what = [matched ? 'Quick match' : `Room ${meta.roomId}`, tc].filter(Boolean).join(' · ');
+  const news =
+    meta.error ??
+    (meta.connection === 'connecting'
+      ? 'Connecting…'
+      : meta.connection === 'disconnected'
+        ? 'Reconnecting…'
+        : !meta.seat
+          ? `Spectating · ${meta.presence?.spectators ?? 0} watching`
+          : '');
+  return news ? `${what} · ${news}` : what;
+}
+
+/**
+ * The match's buttons. While you're playing a live game there are none: Resign (in the header)
+ * is the way out, so leaving can't abandon a game half-played. Otherwise:
+ * - waiting for a friend to join: Invite and Leave
+ * - game over: New opponent (quick match) and Leave
+ * - spectating: Leave
+ */
+export function MatchActions({
+  meta,
+  matched,
+  over,
+  opponentJoined,
+  onNewOpponent,
+}: {
+  meta: TransportMeta;
+  matched: boolean;
+  over: boolean;
+  opponentJoined: boolean;
+  onNewOpponent: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const playing = !!meta.seat && opponentJoined && !over;
+  if (playing) return null;
 
   const share = async () => {
     const link = `${location.origin}${location.pathname}?room=${meta.roomId}`;
     try {
-      if (navigator.share) await navigator.share({ title: 'Voltchess', text: 'Play Voltchess with me', url: link });
+      if (navigator.share) await navigator.share({ title: 'VoltChess', text: 'Play VoltChess with me', url: link });
       else {
         await navigator.clipboard.writeText(link);
         setCopied(true);
@@ -120,37 +156,20 @@ export function OnlineBar(props: Props) {
   };
 
   return (
-    <div className="online-bar">
-      <span className={`dot dot-${dot}`} />
-      <div className="online-text">
-        <strong>
-          {matched ? 'Quick match' : `Room ${meta.roomId}`}
-          {tcLabel}
-          {meta.seat ? ` · You're ${cap(meta.seat)}` : meta.connection === 'connected' ? ' · Spectating' : ''}
-        </strong>
-        <span className={meta.error ? 'online-error' : 'online-hint'}>
-          {meta.error ??
-            (meta.connection === 'connecting'
-              ? 'Connecting…'
-              : meta.connection === 'disconnected'
-                ? 'Reconnecting…'
-                : (oppLabel ?? `${meta.presence?.spectators ?? 0} watching`))}
-        </span>
-      </div>
-      {matched ? (
-        over && (
-          <button className="ghost" type="button" onClick={() => props.onQuickMatch(timeControl ?? null)}>
-            New opponent
-          </button>
-        )
-      ) : (
-        <button className="ghost" type="button" onClick={share}>
+    <span className="match-actions">
+      {!matched && meta.seat && !opponentJoined && (
+        <button className="reset" type="button" onClick={share}>
           {copied ? 'Copied!' : 'Invite'}
+        </button>
+      )}
+      {matched && over && meta.seat && (
+        <button className="reset" type="button" onClick={onNewOpponent}>
+          New opponent
         </button>
       )}
       <a className="ghost" href={location.pathname}>
         Leave
       </a>
-    </div>
+    </span>
   );
 }
