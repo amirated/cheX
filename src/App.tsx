@@ -11,7 +11,7 @@ import { GameCanvas } from './components/GameCanvas';
 import { GameOverOverlay } from './components/GameOverOverlay';
 import { useGameFeedback } from './feedback/useGameFeedback';
 import { Hud } from './components/Hud';
-import { OnlineBar } from './components/OnlineBar';
+import { MatchActions, matchDetail, OnlineBar } from './components/OnlineBar';
 import { PlayerBar } from './components/PlayerBar';
 import { SettingsButton, SettingsPanel } from './components/SettingsPanel';
 import { usePreferences } from './prefs/preferences';
@@ -261,11 +261,25 @@ export default function App() {
     const seat = meta.presence?.[color];
     // Seat names come from the server ("Guest" for guests); older servers send none.
     const name = meta.seat && color === meta.seat ? 'You' : (seat?.name ?? (meta.seat ? 'Opponent' : color === 'white' ? 'White' : 'Black'));
+    // The bar at the top (the opponent's, or Black's for spectators) also carries the match.
+    const isTop = color === top;
     return (
       <PlayerBar
         color={color}
-        name={name}
+        name={!seat?.taken && meta.seat && color !== meta.seat ? 'Waiting for opponent' : name}
         connected={color === meta.seat ? undefined : !seat?.taken ? null : seat.connected}
+        detail={isTop ? matchDetail(meta, matched, meta.presence ? (clock?.timeControl ?? null) : undefined) : undefined}
+        actions={
+          isTop ? (
+            <MatchActions
+              meta={meta}
+              matched={matched}
+              over={over}
+              opponentJoined={!!meta.presence?.[top]?.taken}
+              onNewOpponent={() => quickMatch(clock?.timeControl ?? null)}
+            />
+          ) : undefined
+        }
         toMove={!over && state.turn === color}
         clock={
           clock
@@ -287,6 +301,7 @@ export default function App() {
       status={state.status}
       winner={state.winner}
       moveNumber={state.fullmoveNumber}
+      canReset={state.ply > 0}
       onReset={reset}
       onResign={resign}
       seat={online ? meta.seat : undefined}

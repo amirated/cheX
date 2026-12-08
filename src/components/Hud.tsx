@@ -1,16 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Color, GameStatus } from '../types/game';
 
-const STATUS_LABEL: Record<GameStatus, string> = {
-  inProgress: 'In Progress',
-  check: 'Check',
-  checkmate: 'Checkmate',
-  stalemate: 'Stalemate',
-  draw: 'Draw',
-  timeout: 'Time out',
-  resigned: 'Resigned',
-};
-
 const OVER: ReadonlySet<GameStatus> = new Set(['checkmate', 'stalemate', 'draw', 'timeout', 'resigned']);
 
 const cap = (c: Color) => (c === 'white' ? 'White' : 'Black');
@@ -20,11 +10,13 @@ interface Props {
   status: GameStatus;
   winner: Color | null;
   moveNumber: number;
+  /** Local game: moves have been played, so there is something to reset. */
+  canReset: boolean;
   onReset: () => void;
   onResign?: () => void;
   /** Online only: the colour this client plays; null = spectating. undefined = local game. */
   seat?: Color | null;
-  /** Trailing control (e.g. the settings button). */
+  /** Trailing controls (mods, settings, profile, fullscreen). */
   extra?: ReactNode;
 }
 
@@ -48,8 +40,7 @@ function reason(status: GameStatus, winner: Color | null, turn: Color): string {
     case 'resigned':
       return `${loser} resigned`;
     case 'timeout':
-      // winner null = the side with time left had no way to checkmate
-      return loser ? `${loser} ran out of time` : `${cap(turn)} ran out of time · no mating material`;
+      return loser ? `${loser} ran out of time` : `${cap(turn)} ran out of time, no mating material`;
     case 'stalemate':
       return 'by stalemate';
     case 'draw':
@@ -59,7 +50,17 @@ function reason(status: GameStatus, winner: Color | null, turn: Color): string {
   }
 }
 
-export function Hud({ turn, status, winner, moveNumber, onReset, onResign, seat, extra }: Props) {
+/**
+ * The header, on every screen and in every state: the VoltChess logo and name (a link to the
+ * home page) with the game's status under it, then the one action that fits the moment, then
+ * the icon buttons.
+ *
+ * - Local game: "Reset" once a move has been played (nothing to reset before that).
+ * - Online, playing: "Resign" (tap twice to confirm).
+ * - Online, game over: "Rematch".
+ * - Spectating: no action.
+ */
+export function Hud({ turn, status, winner, moveNumber, canReset, onReset, onResign, seat, extra }: Props) {
   const over = OVER.has(status);
   const [confirming, setConfirming] = useState(false);
 
@@ -71,41 +72,61 @@ export function Hud({ turn, status, winner, moveNumber, onReset, onResign, seat,
   }, [confirming]);
   useEffect(() => setConfirming(false), [over]);
 
+  const local = seat === undefined;
   const canResign = !!seat && !over && !!onResign;
+  // The main part (who moves, who won) is never cut; the detail after it gives way first on
+  // narrow screens.
+  const inCheck = status === 'check' && !over;
+  const main = inCheck
+    ? seat === turn
+      ? "You're in check"
+      : `${turn === 'white' ? 'White' : 'Black'} in check`
+    : headline(over, turn, winner, seat);
+  const detail = over ? reason(status, winner, turn) : `move ${moveNumber}`;
 
   return (
     <header className="hud">
-      <div className="hud-turn" aria-live="polite">
-        <span className={`swatch swatch-${over && winner ? winner : turn}`} />
-        <div className="hud-text">
-          <strong>{headline(over, turn, winner, seat)}</strong>
-          <span className="hud-sub">
-            {over ? reason(status, winner, turn) : `Move ${moveNumber}${status === 'inProgress' ? ' · In progress' : ''}`}
+      <a className="hud-brand" href="/?about" aria-label="VoltChess home">
+        <img src="/icon.svg" alt="" width="30" height="30" />
+        <span className="hud-text">
+          <strong>VoltChess</strong>
+          <span className={`hud-sub${inCheck ? ' is-check' : ''}`} aria-live="polite">
+            <span className={`hud-dot hud-dot-${over && winner ? winner : turn}`} aria-hidden />
+            <span className="hud-sub-main">{main}</span>
+            <span className="hud-sub-text">· {detail}</span>
           </span>
-        </div>
+        </span>
+      </a>
+      <div className="hud-actions">
+        {local && canReset && (
+          <button className="reset hud-reset" onClick={onReset} type="button" aria-label="Reset board" title="Reset board">
+            <svg className="hud-reset-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+              <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="hud-reset-label">Reset</span>
+          </button>
+        )}
+        {!local && seat !== null && over && (
+          <button className="reset" onClick={onReset} type="button">
+            Rematch
+          </button>
+        )}
+        {canResign && (
+          <button
+            className={confirming ? 'reset danger' : 'ghost'}
+            type="button"
+            onClick={() => {
+              if (confirming) {
+                setConfirming(false);
+                onResign();
+              } else setConfirming(true);
+            }}
+          >
+            {confirming ? 'Confirm?' : 'Resign'}
+          </button>
+        )}
+        {extra}
       </div>
-      {/* "In progress" lives in the sub-line; the pill is reserved for states that need attention. */}
-      {status !== 'inProgress' && !over && <span className={`status status-${status}`}>{STATUS_LABEL[status]}</span>}
-      {(seat === undefined || (seat !== null && over)) && (
-        <button className="reset" onClick={onReset} type="button">
-          {seat === undefined ? 'Reset Board' : 'Rematch'}
-        </button>
-      )}
-      {canResign && (
-        <button
-          className={confirming ? 'reset danger' : 'ghost'}
-          type="button"
-          onClick={() => {
-            if (confirming) {
-              setConfirming(false);
-              onResign();
-            } else setConfirming(true);
-          }}
-        >
-          {confirming ? 'Confirm?' : 'Resign'}
-        </button>
-      )}
-      {extra}
     </header>
   );
 }

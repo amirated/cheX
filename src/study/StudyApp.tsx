@@ -122,7 +122,7 @@ export function StudyApp() {
       <header className="top">
         <a className="brand" href="/">
           <img src="/icon.svg" alt="" width="30" height="30" />
-          Voltchess
+          VoltChess
         </a>
         <nav aria-label="Site">
           <a href="/chess-variants/" className="hide-sm">Chess variants</a>

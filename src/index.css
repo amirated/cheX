@@ -116,7 +116,7 @@ html, body, #root {
 }
 .app.is-landscape.is-online {
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  grid-template-areas: 'stage bartop' 'stage top' 'stage online' 'stage log' 'stage barbottom';
+  grid-template-areas: 'stage top' 'stage bartop' 'stage online' 'stage log' 'stage barbottom';
 }
 .is-landscape .stage { grid-area: stage; }
 .is-landscape .area-top { grid-area: top; }
@@ -143,11 +143,23 @@ html, body, #root {
 }
 
 /* ── HUD ── */
-.hud { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 12px; }
-.hud-turn { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-.hud-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
-.hud-text strong { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 10px; }
+/* Logo + name: always shown, links to the home page. The status line under it may shorten. */
+.hud-brand { display: flex; align-items: center; gap: 9px; flex: 1; min-width: min-content; color: inherit; text-decoration: none; border-radius: var(--radius); }
+.hud-brand img { width: 30px; height: 30px; flex: none; }
+.hud-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hud-text { display: flex; flex-direction: column; line-height: 1.2; flex: 1 1 auto; min-width: min-content; }
+.hud-text strong { font-size: 17px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; }
+.hud-sub { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); width: 0; min-width: 100%; }
+/* width 0 + min-width 100%: the status line takes whatever width the name leaves, and never
+   makes the header wider; only the name decides how small the brand can get. */
+.hud-sub-main { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-sub-text { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-sub.is-check { color: var(--danger, #ff5470); font-weight: 700; }
+.hud-dot { margin-right: 2px; flex: none; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; }
+.hud-dot-white { background: var(--side-white); }
+.hud-dot-black { background: var(--side-black); border: 1.5px solid var(--side-black-edge); }
+.hud-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 
 .swatch {
   width: 20px; height: 20px; border-radius: 50%; flex: none;
@@ -222,6 +234,13 @@ html, body, #root {
 }
 .settings-segment button.is-on { background: var(--accent); color: var(--accent-ink); }
 .settings-footer { display: flex; justify-content: flex-end; }
+.settings-links { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+.settings-links a {
+  display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 8px; white-space: nowrap;
+  border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.settings-links a:hover, .settings-links a:focus-visible { border-color: var(--accent); }
+@media (max-width: 420px) { .settings-links { grid-template-columns: 1fr 1fr; } }
 
 /* ── Board ── */
 .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -274,7 +293,20 @@ html, body, #root {
 }
 .player-bar.is-active { border-color: var(--accent); }
 .player-bar .swatch { width: 16px; height: 16px; }
-.player-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-id { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.player-name { min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-detail { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.match-actions .reset, .match-actions .ghost { min-height: 32px; padding: 0 12px; font-size: 12px; white-space: nowrap; }
+/* Narrow screens and the landscape side column: the match buttons get their own line inside
+   the bar, so the opponent's name and the clock keep their room. */
+.is-landscape .player-bar:has(.match-actions) { height: auto; min-height: 40px; flex-wrap: wrap; row-gap: 6px; padding-top: 4px; padding-bottom: 6px; }
+.is-landscape .player-bar .match-actions { order: 3; flex-basis: 100%; justify-content: flex-end; }
+@media (max-width: 520px) {
+  .player-bar:has(.match-actions) { height: auto; min-height: 40px; flex-wrap: wrap; row-gap: 6px; padding-top: 4px; padding-bottom: 6px; }
+  .player-bar .match-actions { order: 3; flex-basis: 100%; justify-content: flex-end; }
+}
+
 .player-status { color: var(--muted); font-weight: 500; }
 
 .clock {
@@ -865,11 +897,29 @@ html, body, #root {
 .match-row.has-review { flex-wrap: wrap; }
 .match-row.has-review > .ghost { flex-basis: 100%; justify-content: center; min-height: 32px; }
 .match-log .latest-review { padding: 4px 0 8px; }
-/* Four header buttons on a phone: tighten so the turn label keeps some room. */
+/* Phones: the logo, the name and up to five buttons share one row. */
 @media (max-width: 440px) {
-  .hud { gap: 6px; padding-left: 10px; }
+  .hud { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .hud-actions { gap: 4px; }
   .hud .icon-btn { width: 32px; height: 32px; }
-  .hud .reset { padding: 0 10px; font-size: 12px; }
+  .hud .reset, .hud .ghost { padding: 0 10px; font-size: 12px; min-height: 32px; }
+  .hud-brand { gap: 7px; }
+  .hud-brand img { width: 26px; height: 26px; }
+  .hud-text strong { font-size: 15px; }
+  /* Reset shrinks to its icon so the status line keeps its room. */
+  .hud .hud-reset { width: 32px; padding: 0; justify-content: center; }
+  .hud .hud-reset-label { display: none; }
+}
+.hud-reset { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 441px) { .hud-reset-icon { display: none; } }
+/* Header buttons match the 36px icon buttons, so the header never changes height. */
+@media (min-width: 441px) { .hud-actions .reset, .hud-actions .ghost { min-height: 36px; height: 36px; } }
+@media (max-width: 440px) { .hud-actions .reset, .hud-actions .ghost { height: 32px; } }
+/* The smallest phones: the name always wins over the fullscreen button. */
+@media (max-width: 360px) {
+  .hud .fullscreen-btn { display: none; }
+  .hud .reset, .hud .ghost { padding: 0 8px; }
+  .hud .hud-reset { padding: 0; }
 }
 
 /* ── First-run cartridge tour (CartridgeTour.tsx) ── */
