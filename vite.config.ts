@@ -32,13 +32,15 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
-    // The game (/), the study viewer (/study/) and the content pages (/rules/, /chess-variants/).
+    // The game (/), the study viewer (/study/) and the content pages (/rules/, /chess-variants/,
+    // /privacy/).
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
         study: resolve(__dirname, 'study/index.html'),
         rules: resolve(__dirname, 'rules/index.html'),
         chessVariants: resolve(__dirname, 'chess-variants/index.html'),
+        privacy: resolve(__dirname, 'privacy/index.html'),
       },
     },
   },

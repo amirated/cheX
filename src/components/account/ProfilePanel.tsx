@@ -102,7 +102,7 @@ function MatchRow({ m, onReview, reviewing }: { m: MatchSummary; onReview?: () =
       <span className="match-result">{RESULT[m.result]}</span>
       <span className="match-main">
         <span className="match-title">
-          <span className={`swatch swatch-${m.color}`} aria-label={`played ${m.color}`} /> vs {m.opponent}
+          <span className={`swatch swatch-${m.color}`} aria-label={`played ${m.color}`} /> vs <span data-private>{m.opponent}</span>
           <span className="match-reason"> · {REASON[m.reason] ?? m.reason}</span>
         </span>
         <span className="match-sub">
@@ -141,7 +141,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
     <section className="mod-library profile-panel" aria-label="Profile">
       <header className="lib-head">
         <div>
-          <strong>{username ?? 'Profile'}</strong>
+          <strong data-private>{username ?? 'Profile'}</strong>
           <span>
             {p ? `Joined ${new Date(p.joinedAtMs).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}` : account.status === 'signedIn' ? (account.email ?? '') : 'Playing as a guest'}
           </span>

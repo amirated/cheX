@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0b10" />
+    <title>Privacy policy · VoltChess</title>
+    <meta name="description" content="What VoltChess collects, and how to switch analytics off or have your data deleted." />
+    <link rel="canonical" href="https://voltchess.com/privacy/" />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/site.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30" />VoltChess</a>
+        <nav aria-label="Site">
+          <a href="/chess-variants/" class="hide-sm">Chess variants</a>
+          <a href="/rules/" class="hide-sm">Rules</a>
+          <a href="/study/" class="hide-sm">Study</a>
+          <a class="btn" href="/">Play</a>
+        </nav>
+      </header>
+
+      <main>
+        <h1>Privacy policy</h1>
+        <p><em>Last updated 16 December 2026.</em></p>
+
+        <p>
+          VoltChess has no ads and never sells or shares your data. It keeps nothing about you beyond what's listed here.
+        </p>
+
+        <h2>Playing</h2>
+        <p>
+          Your settings are saved in your own browser. In online games, moves pass through the VoltChess server, and game
+          rooms are deleted after 30 days.
+        </p>
+
+        <h2>Accounts</h2>
+        <p>
+          Signing in is optional and uses Google sign-in. VoltChess stores only your username and your game record.
+        </p>
+
+        <h2>Analytics</h2>
+        <p>
+          <a href="https://posthog.com/privacy">PostHog</a> shows how the site is used, such as which pages are visited,
+          sometimes with a recording of the page. IP addresses are discarded, and anything you type is hidden.
+        </p>
+        <div class="callout" id="analytics-control">
+          <p id="analytics-status" aria-live="polite">Analytics is on for this browser.</p>
+          <button type="button" class="btn" id="analytics-toggle">Turn analytics off</button>
+        </div>
+
+        <h2>Contact</h2>
+        <p>
+          To see or delete your data, email <a href="mailto:voltchess.com@gmail.com">voltchess.com@gmail.com</a>.
+        </p>
+      </main>
+
+      <footer class="foot">
+        <span>&copy; 2026 <a href="/">VoltChess</a>: a free online chess variant with plug-in power-ups.</span>
+        <span
+          ><a href="/chess-variants/">Chess variants</a> · <a href="/rules/">Rules</a> · <a href="/study/">Study</a> ·
+          <a href="/privacy/" aria-current="page">Privacy</a></span
+        >
+      </footer>
+    </div>
+    <script type="module" src="/src/privacyPage.ts"></script>
+  </body>
+</html>

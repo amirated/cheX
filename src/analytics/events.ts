@@ -143,6 +143,8 @@ export interface EventProps {
 /** Properties registered once and sent with every later event. */
 export interface ContextProps {
   app_page: AppPage;
+  /** 'strict' for GDPR regions and unknown countries (cookieless, no recording). */
+  privacy_region: 'strict' | 'standard';
   device: Device;
   layout: string;
   signed_in: boolean;

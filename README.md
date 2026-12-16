@@ -54,9 +54,14 @@ Players can sign in with Google (Firebase Auth) or continue as a guest; the choi
 PostHog records the steps visitors take and keeps session recordings, so drop-off points are visible. All of it lives in `src/analytics/`, and nothing else imports PostHog. `events.ts` lists every event in the `AnalyticsEvent` enum, with the properties each one carries in `EventProps`, so `track()` rejects an unknown event or a wrong property at compile time. To add an event, add it to both.
 
 - **Setup:** set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` for an EU project) in `.env.production`. Without a key, or on localhost, analytics is off and PostHog is never downloaded. It's loaded after the page opens, as its own chunk.
-- **Privacy:** no cookies (the anonymous id lives in localStorage), recordings mask every text field, and Do Not Track is respected. Signed-in players are linked to their account id and username; guests stay anonymous.
+- **Privacy** (policy at `/privacy/`):
+  - **GDPR regions** (EU/EEA, UK, Switzerland and their territories; list in `src/analytics/region.ts`) **and unknown countries:** PostHog runs cookieless (`cookieless_mode: 'always'`), so nothing is stored in the browser, there's no session recording and accounts are never linked. The country comes from Cloudflare's `/cdn-cgi/trace` (`loc=`), then the browser time zone, and is treated as strict if neither works.
+  - **Everywhere else:** an anonymous id in localStorage (no cookies), session recordings, and signed-in players linked to their account id and username.
+  - **Everywhere:** recordings mask every text field and anything marked `data-private` (usernames, emails), Do Not Track is respected, and PostHog discards IP addresses (project setting).
+  - **Switching off:** the button on `/privacy/` (or `?notrack=1`) turns analytics off for that browser and deletes PostHog's data from it.
+  - **Testing:** `?privacy_region=eu` or `?privacy_region=other` forces a region for the rest of the tab; `off` clears it.
 - **Your own devices:** open any page with `?notrack=1` once to stop tracking that browser (`?notrack=0` undoes it).
-- **Events:** every event carries `device` (phone, tablet or desktop), `app_page` and, in the game, `layout` and `signed_in`.
+- **Events:** every event carries `device` (phone, tablet or desktop), `app_page`, `privacy_region` (strict or standard) and, in the game, `layout` and `signed_in`.
 
 The event names below are the enum's string values, which are what PostHog shows.
 
@@ -69,7 +74,7 @@ The event names below are the enum's string values, which are what PostHog shows
 | Games | `game_started` (first move), `game_finished` (`ending`, `result`, `moves`, `minutes`), `board_reset`, `resigned`, `rematch_clicked`, `room_entered` (`kind`) |
 | Online | `quick_match_started`, `quick_match_found` (`waited_s`), `quick_match_cancelled`, `quick_match_failed`, `friend_room_created`, `friend_room_failed` |
 | Accounts | `sign_in_started`, `signed_in`, `sign_in_cancelled`, `sign_in_failed`, `sign_in_redirected`, `username_claimed`, `username_rejected`, `account_load_failed`, `signed_out` |
-| Study and content pages | `study_category_viewed`, `study_line_opened`, `content_link_clicked` (Rules and Chess variants pages) |
+| Study and content pages | `study_category_viewed`, `study_line_opened`, `content_link_clicked` (Rules, Chess variants and Privacy pages) |
 
 PostHog also records page views, page leaves and clicks on its own.
 
