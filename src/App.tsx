@@ -38,6 +38,7 @@ import { CapturedTray } from './components/CapturedTray';
 import { materialOf } from './engine/replay';
 import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
+import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type Panel } from './analytics';
 import { UsernamePicker } from './components/account/UsernamePicker';
 import { CartridgeTour, tourDone } from './components/mods/CartridgeTour';
 import { ProfileButton, ProfilePanel } from './components/account/ProfilePanel';
@@ -71,6 +72,9 @@ if (initialQuick !== undefined) history.replaceState(null, '', location.pathname
 let quickStarted = false;
 
 const NO_PIPS: Record<string, PipInfo> = {};
+
+/** "5+3", or "none" for an untimed game (for analytics). */
+const tcLabel = (tc: TimeControl | null) => (tc ? `${Math.round(tc.initialMs / 60000)}+${Math.round(tc.incrementMs / 1000)}` : 'none');
 
 /** Gap between the mod bay and the board (keep in sync with .board-column in index.css). */
 const BAY_GAP = 0;
@@ -156,6 +160,7 @@ export default function App() {
       if (midGame && !window.confirm('Changing mods starts a new game. Continue?')) return;
       transport.send({ type: 'reset', ruleset: rulesetFor(next, playerLevel) });
     }
+    track(plugging ? AnalyticsEvent.CartridgePlugged : AnalyticsEvent.CartridgeEjected, { mod: id, piece, during_tour: tourOn, cartridges: next });
     setLoadout(next);
     setFreshMod(plugging ? id : null);
     playSound(plugging ? 'plug' : 'eject');
@@ -171,16 +176,23 @@ export default function App() {
     }
     search.current?.cancel();
     setCreateError(null);
-    setSearching({ since: Date.now(), timeControl: tc });
+    const since = Date.now();
+    setSearching({ since, timeControl: tc });
+    track(AnalyticsEvent.QuickMatchStarted, { time_control: tcLabel(tc), cartridges: getLoadout() });
     search.current = findMatch(SERVER_URL, tc, getLoadout(), {
       onFound: (m) => {
+        track(AnalyticsEvent.QuickMatchFound, { waited_s: Math.round((Date.now() - since) / 1000), time_control: tcLabel(tc) });
         location.search = `?room=${m.roomId}`; // token is already saved; the room page claims the seat
       },
-      onError: (message) => setCreateError(message),
+      onError: (message) => {
+        track(AnalyticsEvent.QuickMatchFailed, { error: message });
+        setCreateError(message);
+      },
     });
   };
 
   const cancelSearch = () => {
+    if (searching) track(AnalyticsEvent.QuickMatchCancelled, { waited_s: Math.round((Date.now() - searching.since) / 1000) });
     search.current?.cancel();
     search.current = null;
     setSearching(null);
@@ -201,8 +213,10 @@ export default function App() {
     setCreateError(null);
     try {
       const id = await createOnlineRoom(tc, getLoadout());
+      track(AnalyticsEvent.FriendRoomCreated, { time_control: tcLabel(tc), cartridges: getLoadout() });
       location.search = `?room=${id}`; // reload into the room
     } catch {
+      track(AnalyticsEvent.FriendRoomFailed);
       setCreateError(`Can't reach the game server at ${SERVER_URL}`);
       setCreating(false);
     }
@@ -249,6 +263,57 @@ export default function App() {
   const matched = isMatched(meta.roomId);
   const showOver = fx.over && fx.over.seq !== dismissed ? fx.over : null;
   const canRematch = !online || !!meta.seat;
+
+  // ── Analytics: the steps of a game. A game counts as started on its first move, and as
+  // finished only if this page saw it in progress (opening a finished room doesn't count).
+  const gameMods = activeMods.join('+') || 'none';
+  const gameKind: GameKind = !online ? 'local' : !meta.seat ? 'spectating' : matched ? 'quick_match' : 'friend_room';
+  const watched = useRef<{ started: number; firstPly: number } | null>(null);
+  useEffect(() => {
+    setContext({ layout, signed_in: account.status === 'signedIn' });
+  }, [layout, account.status]);
+  // Once per room, after the seat has settled (joining reports spectator first, then the seat).
+  const enteredRoom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!online || !meta.roomId || enteredRoom.current === meta.roomId) return;
+    const t = setTimeout(() => {
+      enteredRoom.current = meta.roomId ?? null;
+      track(AnalyticsEvent.RoomEntered, { kind: gameKind, cartridges: gameMods });
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online, meta.seat, meta.roomId]);
+  useEffect(() => {
+    if (state.ply === 0) watched.current = null;
+    if (!over && state.ply > 0 && !watched.current) {
+      watched.current = { started: Date.now(), firstPly: state.ply };
+      if (state.ply === 1) track(AnalyticsEvent.GameStarted, { kind: gameKind, cartridges: gameMods });
+    }
+    if (over && watched.current) {
+      const result: GameResult = !online || !meta.seat ? null : state.winner == null ? 'draw' : state.winner === meta.seat ? 'win' : 'loss';
+      track(AnalyticsEvent.GameFinished, {
+        kind: gameKind,
+        ending: state.status,
+        winner: state.winner ?? 'none',
+        result,
+        moves: Math.ceil(state.ply / 2),
+        minutes: Math.round((Date.now() - watched.current.started) / 6000) / 10,
+        cartridges: gameMods,
+      });
+      watched.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ply, over]);
+  const resetGame = () => {
+    if (over) track(AnalyticsEvent.RematchClicked, { kind: gameKind });
+    else track(AnalyticsEvent.BoardReset, { moves: Math.ceil(state.ply / 2), kind: gameKind });
+    reset();
+  };
+  const resignGame = () => {
+    track(AnalyticsEvent.Resigned, { kind: gameKind, moves: Math.ceil(state.ply / 2) });
+    resign();
+  };
+  const openPanel = (panel: Panel, opening: boolean) => opening && track(AnalyticsEvent.PanelOpened, { panel });
   const frameClass = [
     'board-frame',
     online && meta.seat && myTurn && !over ? 'is-your-turn' : '',
@@ -302,8 +367,8 @@ export default function App() {
       winner={state.winner}
       moveNumber={state.fullmoveNumber}
       canReset={state.ply > 0}
-      onReset={reset}
-      onResign={resign}
+      onReset={resetGame}
+      onResign={resignGame}
       seat={online ? meta.seat : undefined}
       extra={
         <>
@@ -311,6 +376,7 @@ export default function App() {
             open={libraryOpen}
             count={activeMods.length}
             onClick={() => {
+              openPanel('library', !libraryOpen);
               setLibraryOpen((o) => !o);
               setSettingsOpen(false);
               setProfileOpen(false);
@@ -319,6 +385,7 @@ export default function App() {
           <SettingsButton
             open={settingsOpen}
             onClick={() => {
+              openPanel('settings', !settingsOpen);
               setSettingsOpen((o) => !o);
               setLibraryOpen(false);
               setProfileOpen(false);
@@ -328,6 +395,7 @@ export default function App() {
             <ProfileButton
               open={profileOpen}
               onClick={() => {
+                openPanel('profile', !profileOpen);
                 setProfileOpen((o) => !o);
                 setLibraryOpen(false);
                 setSettingsOpen(false);
@@ -353,6 +421,7 @@ export default function App() {
           : Object.fromEntries(loadout.map((id) => [id, playerLevel(id)]))
       }
       onOpenLibrary={() => {
+        openPanel('library', !libraryOpen);
         setLibraryOpen(true);
         setSettingsOpen(false);
         setProfileOpen(false);
@@ -493,7 +562,7 @@ export default function App() {
                   key={showOver.seq}
                   info={showOver}
                   seat={online ? meta.seat : undefined}
-                  onRematch={canRematch ? reset : undefined}
+                  onRematch={canRematch ? resetGame : undefined}
                   onNewOpponent={matched ? () => quickMatch(clock?.timeControl ?? null) : undefined}
                   onDismiss={() => setDismissed(showOver.seq)}
                 />

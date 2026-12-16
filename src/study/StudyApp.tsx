@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnalyticsEvent, track } from '../analytics';
 import { GameCanvas } from '../components/GameCanvas';
 import { parseSquare } from '../engine';
 import { usePreferences } from '../prefs/preferences';
@@ -64,6 +65,11 @@ export function StudyApp() {
   const [lineId, setLineId] = useState<string | null>(start.line);
 
   useEffect(() => load(cat), [cat, load]);
+  useEffect(() => track(AnalyticsEvent.StudyCategoryViewed, { category: cat }), [cat]);
+  useEffect(() => {
+    if (lineId) track(AnalyticsEvent.StudyLineOpened, { category: cat, line: lineId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineId]);
   // A shared link to a puzzle may point at either puzzle file: load both.
   useEffect(() => {
     if (start.line?.startsWith('puzzle:')) (['middlegame', 'endgame'] as const).forEach(load);

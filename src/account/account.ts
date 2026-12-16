@@ -3,6 +3,7 @@ import { SERVER_URL } from '../net/socketTransport';
 import type { Color, GameStatus, Ruleset } from '../types/game';
 import type { TimeControl } from '../types/clock';
 import type { Auth, User } from 'firebase/auth';
+import { AnalyticsEvent, forgetUser, identify, track } from '../analytics';
 
 /**
  * Player account: optional sign-in (Firebase Auth, Google) plus what the game server
@@ -85,6 +86,7 @@ export const useAccount = () => useSyncExternalStore(subscribe, () => state);
 export const useOnboarded = () => useSyncExternalStore(subscribe, () => onboarded);
 
 export function finishOnboarding(choice: 'guest' | 'signedIn') {
+  track(AnalyticsEvent.WelcomeAnswered, { choice });
   write(ONBOARDED, choice);
   onboarded = true;
   emit();
@@ -119,11 +121,16 @@ function loadAuth(): Promise<Auth> {
 
 async function onUser(user: User | null) {
   if (!user) {
+    if (state.status === 'signedIn') {
+      track(AnalyticsEvent.SignedOut);
+      forgetUser();
+    }
     write(SIGNED_IN, null);
     set(signInAvailable ? { status: 'guest' } : { status: 'off' });
     return;
   }
   write(SIGNED_IN, '1');
+  identify(user.uid, null);
   if (state.status !== 'signedIn') set({ status: 'signedIn', email: user.email, me: null, error: null });
   await refreshMe();
 }
@@ -145,15 +152,22 @@ export async function signInWithGoogle(): Promise<void> {
   const fa = await import('firebase/auth');
   const provider = new fa.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
+  track(AnalyticsEvent.SignInStarted);
   try {
     await fa.signInWithPopup(auth, provider);
+    track(AnalyticsEvent.SignedIn, { method: 'popup' });
   } catch (e) {
     const code = (e as { code?: string }).code ?? '';
     if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      track(AnalyticsEvent.SignInRedirected, { code });
       await fa.signInWithRedirect(auth, provider); // page navigates away and comes back signed in
       return;
     }
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') throw new Error('cancelled');
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      track(AnalyticsEvent.SignInCancelled);
+      throw new Error('cancelled');
+    }
+    track(AnalyticsEvent.SignInFailed, { code });
     throw new Error('Sign-in failed. Please try again.');
   }
 }
@@ -203,7 +217,9 @@ export async function refreshMe(): Promise<void> {
   if (res.ok) {
     const { uid, username, wins, losses, draws } = res;
     set({ ...state, me: { uid, username, wins, losses, draws }, error: null });
+    if (username) identify(uid, username);
   } else {
+    track(AnalyticsEvent.AccountLoadFailed, { code: res.code });
     set({ ...state, error: res.code === 'auth_disabled' ? 'Sign-in is not enabled on the game server yet' : (res.error ?? 'Could not load your account') });
   }
 }
@@ -217,7 +233,12 @@ export async function checkUsername(name: string): Promise<{ available: boolean;
 
 export async function claimUsername(name: string): Promise<string | null> {
   const res = await api<Me & { ok: true }>('/api/me/username', { method: 'POST', body: JSON.stringify({ username: name }) }, true);
-  if (!res.ok) return res.error ?? 'Could not save that username';
+  if (!res.ok) {
+    track(AnalyticsEvent.UsernameRejected, { code: res.code });
+    return res.error ?? 'Could not save that username';
+  }
+  track(AnalyticsEvent.UsernameClaimed);
+  identify(res.uid, res.username);
   if (state.status === 'signedIn') {
     const { uid, username, wins, losses, draws } = res;
     set({ ...state, me: { uid, username, wins, losses, draws } });

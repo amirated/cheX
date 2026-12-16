@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { AnalyticsEvent, track } from '../../analytics';
 import { modInfo } from '../../variants/catalog';
 import { MoveDiagram } from './MoveDiagram';
 
@@ -131,8 +132,11 @@ export function CartridgeTour({ loadout, libraryOpen, onCloseLibrary, onDone }: 
 
   const step = steps[i];
   const rect = useTargetRect(step.target);
+  useEffect(() => track(AnalyticsEvent.TourStepViewed, { step: i + 1, of: steps.length }), [i, steps.length]);
 
   const close = () => {
+    if (i === steps.length - 1) track(AnalyticsEvent.TourCompleted);
+    else track(AnalyticsEvent.TourSkipped, { at_step: i + 1 });
     finish();
     onDone();
   };

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnalyticsEvent, track } from '../../analytics';
 import { finishOnboarding, signInWithGoogle } from '../../account/account';
 
 export function GoogleMark() {
@@ -45,6 +46,7 @@ export function SignInButton({ onSignedIn }: { onSignedIn?: () => void }) {
 
 /** First visit: sign in to keep a record, or just play. Shown once per device. */
 export function Onboarding() {
+  useEffect(() => track(AnalyticsEvent.WelcomeShown), []);
   return (
     <div className="account-backdrop">
       <section className="account-card onboarding" aria-label="Welcome" role="dialog" aria-modal="true">

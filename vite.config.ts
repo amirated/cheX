@@ -4,16 +4,18 @@ import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * In production, Cloudflare serves public/rules/index.html at /rules/. The Vite dev and preview
- * servers don't: they fall back to the game's index.html for any folder URL. This sends a
- * request for a folder in public/ to that folder's index.html, so /rules/ behaves the same
- * locally as it does live.
+ * In production, Cloudflare serves rules/index.html at both /rules/ and /rules. The Vite dev and
+ * preview servers only do that for the trailing-slash form, and fall back to the game's
+ * index.html otherwise. This sends a folder URL to that folder's index.html (a page in the
+ * build, such as /rules/, or one in public/), so every page opens the same locally as it does
+ * live.
  */
 function publicFolderPages(): Plugin {
   const rewrite: Connect.NextHandleFunction = (req, _res, next) => {
     const [path, query] = (req.url ?? '').split('?');
     const folder = path.replace(/\/+$/, '');
-    if (folder && !folder.includes('.') && existsSync(resolve(__dirname, 'public', `.${folder}`, 'index.html'))) {
+    const page = (base: string) => existsSync(resolve(base, `.${folder}`, 'index.html'));
+    if (folder && !folder.includes('.') && !folder.startsWith('/@') && !folder.startsWith('/src/') && (page(resolve(__dirname, 'public')) || page(__dirname))) {
       req.url = `${folder}/index.html${query ? `?${query}` : ''}`;
     }
     next();
@@ -30,11 +32,13 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
-    // Two pages: the game (/) and the study viewer (/study/).
+    // The game (/), the study viewer (/study/) and the content pages (/rules/, /chess-variants/).
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
         study: resolve(__dirname, 'study/index.html'),
+        rules: resolve(__dirname, 'rules/index.html'),
+        chessVariants: resolve(__dirname, 'chess-variants/index.html'),
       },
     },
   },
