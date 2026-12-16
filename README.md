@@ -49,6 +49,30 @@ Players can sign in with Google (Firebase Auth) or continue as a guest; the choi
 - `src/account/replayMatch.ts` rebuilds the latest game from its starting ruleset and moves through the same reducer, and `useReview` steps through it.
 - Configure with the `VITE_FIREBASE_*` variables (see `.env.example`). Without them the build is guest-only and none of the account UI shows.
 
+## Analytics
+
+PostHog records the steps visitors take and keeps session recordings, so drop-off points are visible. All of it lives in `src/analytics/`, and nothing else imports PostHog. `events.ts` lists every event in the `AnalyticsEvent` enum, with the properties each one carries in `EventProps`, so `track()` rejects an unknown event or a wrong property at compile time. To add an event, add it to both.
+
+- **Setup:** set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` for an EU project) in `.env.production`. Without a key, or on localhost, analytics is off and PostHog is never downloaded. It's loaded after the page opens, as its own chunk.
+- **Privacy:** no cookies (the anonymous id lives in localStorage), recordings mask every text field, and Do Not Track is respected. Signed-in players are linked to their account id and username; guests stay anonymous.
+- **Your own devices:** open any page with `?notrack=1` once to stop tracking that browser (`?notrack=0` undoes it).
+- **Events:** every event carries `device` (phone, tablet or desktop), `app_page` and, in the game, `layout` and `signed_in`.
+
+The event names below are the enum's string values, which are what PostHog shows.
+
+| Step | Events |
+| --- | --- |
+| Landing page | `landing_viewed`, `play_clicked` (`cta`: hero, nav or bottom), `app_opened` (`entry`: landing, returning, room_link, quick_match_link) |
+| Welcome dialog | `welcome_shown`, `welcome_answered` (`choice`) |
+| Mods tour | `tour_step_viewed` (`step` of 5), `tour_completed`, `tour_skipped` (`at_step`) |
+| Cartridges and panels | `cartridge_plugged`, `cartridge_ejected` (`mod`, `during_tour`), `panel_opened` (library, settings, profile) |
+| Games | `game_started` (first move), `game_finished` (`ending`, `result`, `moves`, `minutes`), `board_reset`, `resigned`, `rematch_clicked`, `room_entered` (`kind`) |
+| Online | `quick_match_started`, `quick_match_found` (`waited_s`), `quick_match_cancelled`, `quick_match_failed`, `friend_room_created`, `friend_room_failed` |
+| Accounts | `sign_in_started`, `signed_in`, `sign_in_cancelled`, `sign_in_failed`, `sign_in_redirected`, `username_claimed`, `username_rejected`, `account_load_failed`, `signed_out` |
+| Study and content pages | `study_category_viewed`, `study_line_opened`, `content_link_clicked` (Rules and Chess variants pages) |
+
+PostHog also records page views, page leaves and clicks on its own.
+
 ## Layout and fullscreen
 
 - **Portrait** (phones, narrow windows): everything is stacked and the board is as wide as the screen. The mod bay sits on its top edge, and in online games the player bars hug the board above and below.

@@ -200,7 +200,7 @@
             <a href="/chess-variants/" class="l-hide-sm">Chess variants</a>
             <a href="/rules/" class="l-hide-sm">Rules</a>
             <a href="/study/">Study</a>
-            <a class="l-btn small" href="/" data-play>Play now</a>
+            <a class="l-btn small" href="/" data-play="nav">Play now</a>
           </nav>
         </header>
 
@@ -215,7 +215,7 @@
                 you choose the moment that wins the game.
               </p>
               <div class="l-cta">
-                <a class="l-btn" href="/" data-play>Play now, free</a>
+                <a class="l-btn" href="/" data-play="hero">Play now, free</a>
                 <a class="l-ghost" href="#how">How it works &darr;</a>
               </div>
               <p class="l-fine">No download, no sign-up needed. Works on phones, tablets and computers.</p>
@@ -296,7 +296,7 @@
           <section class="l-final" aria-labelledby="final-title">
             <h2 id="final-title">Your first game is one tap away.</h2>
             <p class="l-sub" style="margin-left:auto;margin-right:auto">You start with classic chess. A short tour shows you how to plug in your first cartridge.</p>
-            <div class="l-cta"><a class="l-btn" href="/" data-play>Play VoltChess now</a></div>
+            <div class="l-cta"><a class="l-btn" href="/" data-play="bottom">Play VoltChess now</a></div>
           </section>
         </main>
 
@@ -318,7 +318,7 @@
         if (location.search.indexOf('about') !== -1) history.replaceState(null, '', '/');
         document.documentElement.classList.remove('landing');
         window.scrollTo(0, 0);
-        window.dispatchEvent(new Event('voltchess:play'));
+        window.dispatchEvent(new CustomEvent('voltchess:play', { detail: a.getAttribute('data-play') || 'unknown' }));
       });
     </script>
     <script type="module" src="/src/main.tsx"></script>
