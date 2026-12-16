@@ -60,7 +60,11 @@ export function UsernamePicker({ email, loaded, error: loadError }: { email: str
               Sign out and play as a guest
             </button>
           </div>
-          {email && <p className="account-fine">Signed in as {email}</p>}
+          {email && (
+            <p className="account-fine">
+              Signed in as <span data-private>{email}</span>
+            </p>
+          )}
         </section>
       </div>
     );
@@ -97,7 +101,11 @@ export function UsernamePicker({ email, loaded, error: loadError }: { email: str
             Sign out and play as a guest
           </button>
         </div>
-        {email && <p className="account-fine">Signed in as {email}</p>}
+        {email && (
+            <p className="account-fine">
+              Signed in as <span data-private>{email}</span>
+            </p>
+          )}
       </form>
     </div>
   );

@@ -40,6 +40,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           <a href="/study/">Study</a>
           <a href="/rules/">Rules</a>
           <a href="/chess-variants/">Chess variants</a>
+          <a href="/privacy/">Privacy</a>
         </div>
       </nav>
 

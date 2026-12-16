@@ -36,7 +36,7 @@ export function PlayerBar({ color, name, connected, toMove, clock, detail, actio
     <div className={`player-bar${active ? ' is-active' : ''}`} data-color={color}>
       <span className={`swatch swatch-${color}`} aria-hidden />
       <span className="player-id">
-        <span className="player-name">
+        <span className="player-name" data-private>
           {name}
           {connected === false && <span className="player-status"> · offline</span>}
         </span>
