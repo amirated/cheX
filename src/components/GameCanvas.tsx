@@ -5,17 +5,19 @@ import type { HighlightModel } from '../render/board';
 import type { PieceStyle, Theme } from '../render/theme';
 import type { BoardState, Coord } from '../types/game';
 import type { PipInfo } from './PieceView';
+import { startDensity, upgradeDensity } from '../render/density';
+import { afterStartup, BOARD_DRAWN_EVENT } from '../startup';
 import { BoardView } from './BoardView';
 
 // Register only the Pixi classes we use as JSX (<pixiContainer/>, <pixiGraphics/>, <pixiText/>).
 extend({ Container, Graphics, Text });
 
-/** Keeps the renderer's backing store in sync with the CSS size. */
-function RendererSize({ size }: { size: number }) {
+/** Keeps the renderer's backing store in sync with the CSS size and the board's density. */
+function RendererSize({ size, density }: { size: number; density: number }) {
   const { app, isInitialised } = useApplication();
   useEffect(() => {
-    if (isInitialised) app.renderer.resize(size, size);
-  }, [app, isInitialised, size]);
+    if (isInitialised) app.renderer.resize(size, size, density);
+  }, [app, isInitialised, size, density]);
   return null;
 }
 
@@ -31,8 +33,7 @@ interface Props {
   pips?: Record<string, PipInfo>;
 }
 
-/** Cap DPR at 3: beyond that mobile GPUs pay a lot of fill-rate for no visible gain. */
-const DPR = Math.min(window.devicePixelRatio || 1, 3);
+
 
 export function GameCanvas({ board, size, highlights, onSquare, flipped, theme, pieceStyle, pips }: Props) {
   // @pixi/react's first render awaits WebGL init, then commits the children it started
@@ -40,21 +41,40 @@ export function GameCanvas({ board, size, highlights, onSquare, flipped, theme, 
   // arrived while the canvas was initialising). Re-render once init completes so the
   // scene always reflects current props.
   const [, setInitialised] = useState(false);
-  const onInit = useCallback(() => setInitialised(true), []);
+  // Start at a modest density, then sharpen once the board is up (render/density.ts).
+  const [density, setDensity] = useState(startDensity);
+  useEffect(() => {
+    const target = upgradeDensity();
+    if (target === null) return;
+    let cancelled = false;
+    void afterStartup({ board: true, maxWaitMs: 4000 }).then(() => {
+      const go = () => !cancelled && setDensity(target);
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2000 });
+      else setTimeout(go, 500);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const onInit = useCallback(() => {
+    setInitialised(true);
+    // The re-render above draws the first frame; announce it once that frame is on screen.
+    requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event(BOARD_DRAWN_EVENT))));
+  }, []);
 
   return (
     <Application
       onInit={onInit}
       width={size}
       height={size}
-      resolution={DPR}
+      resolution={startDensity()}
       autoDensity
       antialias
       backgroundAlpha={0}
       powerPreference="high-performance"
       className="board-canvas"
     >
-      <RendererSize size={size} />
+      <RendererSize size={size} density={density} />
       <BoardView
         board={board}
         size={size}

@@ -49,6 +49,10 @@ Players can sign in with Google (Firebase Auth) or continue as a guest; the choi
 - `src/account/replayMatch.ts` rebuilds the latest game from its starting ruleset and moves through the same reducer, and `useReview` steps through it.
 - Configure with the `VITE_FIREBASE_*` variables (see `.env.example`). Without them the build is guest-only and none of the account UI shows.
 
+## Accounts on the device
+
+The signed-in player's account (id, username, results) is kept in localStorage (`voltchess:me`) once they have a username. On the next load the game shows it at once and confirms it with Firebase and the server in the background; sign-out clears it. The "choose a username" box never covers a live online game: it waits until the game is over.
+
 ## Analytics
 
 PostHog records the steps visitors take and keeps session recordings, so drop-off points are visible. All of it lives in `src/analytics/`, and nothing else imports PostHog. `events.ts` lists every event in the `AnalyticsEvent` enum, with the properties each one carries in `EventProps`, so `track()` rejects an unknown event or a wrong property at compile time. To add an event, add it to both.
@@ -77,6 +81,19 @@ The event names below are the enum's string values, which are what PostHog shows
 | Study and content pages | `study_category_viewed`, `study_line_opened`, `content_link_clicked` (Rules, Chess variants and Privacy pages) |
 
 PostHog also records page views, page leaves and clicks on its own.
+
+## Start-up speed and offline cache
+
+- **Caching:** `public/_headers` tells Cloudflare to serve `/assets/*` with `Cache-Control: public, max-age=31536000, immutable`. Vite puts a content hash in those file names, so browsers keep them for a year and never re-check them. Pages, `sw.js` and the files in `public/` keep Cloudflare's default (re-checked every visit).
+- **Preloading the board:** PixiJS loads its WebGL renderer only when the board starts. `build/offline.ts` lists those files as `<link rel="modulepreload">` on the game and Study pages so they download alongside the app.
+- **Offline cache:** `build/offline.ts` writes `/sw.js` from `build/sw-template.js` with this release's file list. Once the page has started, `src/offline.ts` registers it (production only; `VITE_SW_ON_LOCALHOST=1` allows it on localhost for testing).
+  - On install it fetches the game's start-up files (about 325 KB compressed) and the game page.
+  - Hashed files are served from the cache and kept for three releases, so open tabs can still load them.
+  - Pages are always fetched from the network when there is one, so a new release shows on the next load; the cached copy is used offline.
+  - Other sites (game server, sign-in, analytics) and `/cdn-cgi/` are never touched.
+- **Waiting for the first frame:** the board fires `voltchess:board-drawn` after its first frame (`src/startup.ts`). The offline cache waits for it (or, on pages without a board, for the browser to be idle), so it never competes with the board on a slow phone. PostHog loads straight away, so visitors who leave within seconds still count.
+- **Board density** (`src/render/density.ts`, `BOARD_DENSITY`): the board's first frame is drawn at 2× (phones report 3×, which is 2.25× the pixels). Once the board is up and the browser is idle, it moves to the screen's own density (at most `MAX`), unless data saving is on or the device has under `MIN_CORES` cores or `MIN_MEMORY_GB` of memory (where the browser reports it). Set `MAX` to `START` to stay at 2× everywhere.
+- **Waking the game server** (`src/components/ServerWait.tsx`): the free Render server sleeps when idle and takes up to a minute to start. If a quick match search or a room link waits more than 2 s, a card over the board says the server is waking up and shows a chess fact every 7 s (`src/content/chessFacts.ts`). During a search it offers to keep playing on this device while the search goes on. Connection failures in the first 90 s (`WAKE_GRACE_MS`) count as waking, not as errors.
 
 ## Layout and fullscreen
 

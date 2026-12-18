@@ -38,6 +38,7 @@ import { CapturedTray } from './components/CapturedTray';
 import { materialOf } from './engine/replay';
 import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
+import { ServerWait } from './components/ServerWait';
 import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type Panel } from './analytics';
 import { UsernamePicker } from './components/account/UsernamePicker';
 import { CartridgeTour, tourDone } from './components/mods/CartridgeTour';
@@ -72,6 +73,8 @@ if (initialQuick !== undefined) history.replaceState(null, '', location.pathname
 let quickStarted = false;
 
 const NO_PIPS: Record<string, PipInfo> = {};
+/** When this page started loading (a room's wait for the server counts from here). */
+const PAGE_START = Math.round(performance.timeOrigin);
 
 /** "5+3", or "none" for an untimed game (for analytics). */
 const tcLabel = (tc: TimeControl | null) => (tc ? `${Math.round(tc.initialMs / 60000)}+${Math.round(tc.incrementMs / 1000)}` : 'none');
@@ -115,6 +118,10 @@ export default function App() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [searching, setSearching] = useState<{ since: number; timeControl: TimeControl | null } | null>(null);
+  /** The search's server connection is up (the server is awake). */
+  const [searchConnected, setSearchConnected] = useState(false);
+  /** The player chose to keep playing on this device while the search goes on. */
+  const [waitHidden, setWaitHidden] = useState(false);
   const search = useRef<MatchSearch | null>(null);
 
   const online = meta.mode === 'online';
@@ -178,6 +185,8 @@ export default function App() {
     setCreateError(null);
     const since = Date.now();
     setSearching({ since, timeControl: tc });
+    setSearchConnected(false);
+    setWaitHidden(false);
     track(AnalyticsEvent.QuickMatchStarted, { time_control: tcLabel(tc), cartridges: getLoadout() });
     search.current = findMatch(SERVER_URL, tc, getLoadout(), {
       onFound: (m) => {
@@ -188,6 +197,7 @@ export default function App() {
         track(AnalyticsEvent.QuickMatchFailed, { error: message });
         setCreateError(message);
       },
+      onConnected: () => setSearchConnected(true),
     });
   };
 
@@ -540,6 +550,10 @@ export default function App() {
                 pieceStyle={prefs.pieceStyle}
                 pips={review.reviewing ? NO_PIPS : pips}
               />
+              {searching && !waitHidden && !createError && (
+                <ServerWait since={searching.since} serverAwake={searchConnected} onPlayHere={() => setWaitHidden(true)} />
+              )}
+              {online && !meta.presence && !meta.error && <ServerWait since={PAGE_START} serverAwake={false} />}
               <BoardFx
                 size={size}
                 files={state.board.width}
@@ -607,8 +621,9 @@ export default function App() {
             onDone={() => setTourOn(false)}
           />
         )}
-      {/* Signed in = must have a username: nothing else is usable until the account loads and has one. */}
-      {account.status === 'signedIn' && account.me?.username == null && (
+      {/* Signed in = must have a username: nothing else is usable until the account loads and has one.
+          Never over a live online game, though: it waits until the game is over. */}
+      {account.status === 'signedIn' && account.me?.username == null && !(online && meta.seat && !over) && (
         <UsernamePicker email={account.email} loaded={!!account.me} error={account.error} />
       )}
     </main>

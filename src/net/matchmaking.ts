@@ -2,7 +2,7 @@ import { io, type Socket } from 'socket.io-client';
 import { idToken } from '../account/account';
 import type { TimeControl } from '../types/clock';
 import type { Color } from '../types/game';
-import { markMatched, writeToken } from './socketTransport';
+import { markMatched, WAKE_GRACE_MS, writeToken } from './socketTransport';
 
 /**
  * Quick match. Protocol (cheX-BE `matchmaking.rs`):
@@ -30,7 +30,12 @@ export function findMatch(
   url: string,
   timeControl: TimeControl | null,
   mods: string[],
-  handlers: { onFound: (m: MatchFound) => void; onError: (message: string) => void },
+  handlers: {
+    onFound: (m: MatchFound) => void;
+    onError: (message: string) => void;
+    /** The server answered: it's awake and the search is queued. */
+    onConnected?: () => void;
+  },
 ): MatchSearch {
   const socket: Socket = io(url, { transports: ['websocket'], reconnection: true });
   let done = false;
@@ -43,6 +48,7 @@ export function findMatch(
   // (Re)enter the queue on every connect: a dropped connection drops the server-side ticket.
   socket.on('connect', async () => {
     if (done) return;
+    handlers.onConnected?.();
     const auth = await idToken();
     if (done) return;
     socket
@@ -59,8 +65,11 @@ export function findMatch(
       });
   });
 
+  // A sleeping server refuses connections for up to a minute while it wakes; socket.io keeps
+  // retrying meanwhile. Only report it as unreachable once that's clearly not what's happening.
+  const started = Date.now();
   socket.on('connect_error', () => {
-    if (!done) handlers.onError(`Can't reach the game server at ${url}`);
+    if (!done && Date.now() - started > WAKE_GRACE_MS) handlers.onError(`Can't reach the game server at ${url}`);
   });
 
   socket.on('match:found', (m: MatchFound) => {

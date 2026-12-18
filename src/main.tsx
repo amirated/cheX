@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { unlockAudio } from './feedback/sound';
 import { AnalyticsEvent, initAnalytics, track, type PlayCta } from './analytics';
+import { registerOfflineCache } from './offline';
 import './index.css';
 
 // Browsers start audio suspended until the user interacts; the first tap/key unlocks it.
@@ -17,9 +18,10 @@ const mount = () =>
 
 // First visit: index.html shows the landing page and starts the game only when the player
 // taps Play (it fires `voltchess:play`). Room links and returning players start straight away.
-initAnalytics('game');
 const params = new URLSearchParams(location.search);
 const landing = document.documentElement.classList.contains('landing');
+initAnalytics('game');
+registerOfflineCache({ board: !landing });
 if (landing) {
   track(AnalyticsEvent.LandingViewed, { revisit: params.has('about') });
   window.addEventListener(

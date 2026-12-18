@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { offlineAndPreload } from './build/offline';
 
 /**
  * In production, Cloudflare serves rules/index.html at both /rules/ and /rules. The Vite dev and
@@ -28,7 +29,7 @@ function publicFolderPages(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [publicFolderPages(), react()],
+  plugins: [publicFolderPages(), react(), offlineAndPreload()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,

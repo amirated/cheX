@@ -118,6 +118,7 @@ export function deviceKind(): Device {
 export function initAnalytics(page: AppPage): void {
   if (!analyticsAvailable || analyticsOff() || started) return;
   started = true;
+  // Loaded straight away (not after the board), so visitors who leave within seconds still count.
   void Promise.all([detectRegion(), import('posthog-js')]).then(([where, { default: posthog }]) => {
     region = where;
     const strict = where === 'strict';
