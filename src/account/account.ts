@@ -50,6 +50,12 @@ export type AccountState =
 const ONBOARDED = 'chex:onboarded';
 /** Set while a Firebase session exists, so guests never load the SDK. */
 const SIGNED_IN = 'chex:signedIn';
+/**
+ * The signed-in player's account (id, username, results) as the server last returned it, so the
+ * game can show who you are at once on the next load, without waiting for Firebase and the
+ * server. Refreshed in the background on every load; cleared on sign-out.
+ */
+const ME = 'voltchess:me';
 
 const read = (k: string) => {
   try {
@@ -67,9 +73,27 @@ const write = (k: string, v: string | null) => {
   }
 };
 
+function cachedMe(): Me | null {
+  try {
+    const me = JSON.parse(read(ME) ?? 'null') as Me | null;
+    return me && typeof me.uid === 'string' && typeof me.username === 'string' ? me : null;
+  } catch {
+    return null;
+  }
+}
+/** Only an account with a username is remembered: without one the player still has to pick it. */
+const rememberMe = (me: Me | null) => write(ME, me?.username ? JSON.stringify(me) : null);
+
 // ───────────────────────────── store ─────────────────────────────
 
-let state: AccountState = !signInAvailable ? { status: 'off' } : read(SIGNED_IN) ? { status: 'loading' } : { status: 'guest' };
+function initialState(): AccountState {
+  if (!signInAvailable) return { status: 'off' };
+  if (!read(SIGNED_IN)) return { status: 'guest' };
+  const me = cachedMe();
+  return me ? { status: 'signedIn', email: null, me, error: null } : { status: 'loading' };
+}
+
+let state: AccountState = initialState();
 let onboarded = !signInAvailable || read(ONBOARDED) !== null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -126,12 +150,15 @@ async function onUser(user: User | null) {
       forgetUser();
     }
     write(SIGNED_IN, null);
+    rememberMe(null);
     set(signInAvailable ? { status: 'guest' } : { status: 'off' });
     return;
   }
   write(SIGNED_IN, '1');
-  identify(user.uid, null);
-  if (state.status !== 'signedIn') set({ status: 'signedIn', email: user.email, me: null, error: null });
+  // Keep the remembered account if it's this user's (another account on this device starts fresh).
+  const known = state.status === 'signedIn' && state.me?.uid === user.uid ? state.me : null;
+  identify(user.uid, known?.username ?? null);
+  set({ status: 'signedIn', email: user.email, me: known, error: null });
   await refreshMe();
 }
 
@@ -178,8 +205,9 @@ export async function signOut(): Promise<void> {
   await fa.signOut(auth);
 }
 
-// Restore a saved session on load (only for players who signed in before).
-if (state.status === 'loading') void loadAuth();
+// Restore a saved session on load (only for players who signed in before). With a remembered
+// account the game is already usable; this confirms the session in the background.
+if (signInAvailable && read(SIGNED_IN)) void loadAuth();
 
 // ───────────────────────────── game server API ─────────────────────────────
 
@@ -216,9 +244,12 @@ export async function refreshMe(): Promise<void> {
   if (state.status !== 'signedIn') return;
   if (res.ok) {
     const { uid, username, wins, losses, draws } = res;
-    set({ ...state, me: { uid, username, wins, losses, draws }, error: null });
+    const me = { uid, username, wins, losses, draws };
+    rememberMe(me);
+    set({ ...state, me, error: null });
     if (username) identify(uid, username);
   } else {
+    // A remembered account stays in place (offline, server waking up): only the error is noted.
     track(AnalyticsEvent.AccountLoadFailed, { code: res.code });
     set({ ...state, error: res.code === 'auth_disabled' ? 'Sign-in is not enabled on the game server yet' : (res.error ?? 'Could not load your account') });
   }
@@ -241,7 +272,9 @@ export async function claimUsername(name: string): Promise<string | null> {
   identify(res.uid, res.username);
   if (state.status === 'signedIn') {
     const { uid, username, wins, losses, draws } = res;
-    set({ ...state, me: { uid, username, wins, losses, draws } });
+    const me = { uid, username, wins, losses, draws };
+    rememberMe(me);
+    set({ ...state, me });
   }
   return null;
 }

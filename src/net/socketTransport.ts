@@ -87,6 +87,9 @@ export function isMatched(roomId: string | null): boolean {
 /** Cap on the one-way delay correction, so one terrible round trip can't distort the clock. */
 const MAX_LATENCY_MS = 1000;
 
+/** How long a sleeping game server can take to wake (Render's free plan: about a minute). */
+export const WAKE_GRACE_MS = 90_000;
+
 export class SocketTransport implements GameTransport {
   private socket: Socket;
   private state: GameState = createGameState();
@@ -109,8 +112,15 @@ export class SocketTransport implements GameTransport {
 
     this.socket.on('connect', () => void this.join());
     this.socket.on('disconnect', () => this.setMeta({ connection: 'disconnected' }));
+    // A sleeping server refuses connections for up to a minute while it wakes (socket.io keeps
+    // retrying): until then it's "connecting", and the board shows the waiting card.
+    const started = Date.now();
     this.socket.on('connect_error', () =>
-      this.setMeta({ connection: 'disconnected', error: `Can't reach the game server at ${this.url}` }),
+      this.setMeta(
+        Date.now() - started < WAKE_GRACE_MS && this.meta.connection === 'connecting'
+          ? { connection: 'connecting' }
+          : { connection: 'disconnected', error: `Can't reach the game server at ${this.url}` },
+      ),
     );
     this.socket.on('game:update', (p: Update) => this.apply(p.state, p.events, p.clock));
     this.socket.on('room:presence', (presence: Presence) => this.setMeta({ presence }));

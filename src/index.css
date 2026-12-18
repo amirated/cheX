@@ -946,3 +946,33 @@ html, body, #root {
 .tour-diagram .move-diagram { width: 112px; height: 112px; flex: none; }
 .tour-diagram i { display: inline-block; vertical-align: middle; margin-right: 4px; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; } .tour-hole.is-action { animation: none; } }
+
+/* ── Waiting for the game server: a card over the board with a chess fact (ServerWait.tsx) ── */
+.server-wait {
+  position: absolute; inset: 0; z-index: 4;
+  display: flex; align-items: center; justify-content: center; padding: 6%;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  animation: server-wait-in .3s ease-out both;
+}
+.server-wait-card {
+  width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px;
+  padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+}
+.server-wait-head { display: flex; align-items: center; gap: 8px; }
+.server-wait-head strong { font-size: 15px; flex: 1; min-width: 0; }
+.server-wait-time { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
+.server-wait-note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.server-wait-fact {
+  margin: 0; padding: 10px 12px; border-left: 2px solid var(--accent-2); background: var(--panel-2);
+  min-height: 5.2em; animation: server-wait-fact .45s ease-out both;
+}
+.server-wait-fact figcaption {
+  font-size: 11px; color: var(--accent-2); text-transform: var(--label-case); letter-spacing: var(--label-spacing); margin-bottom: 4px;
+}
+.server-wait-fact blockquote { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink); }
+.server-wait-card .ghost { align-self: stretch; justify-content: center; min-height: 36px; }
+@keyframes server-wait-in { from { opacity: 0; } }
+@keyframes server-wait-fact { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .server-wait, .server-wait-fact { animation: none; } }
+@media (max-width: 380px) { .server-wait { padding: 3%; } .server-wait-card { padding: 12px; gap: 8px; } .server-wait-fact blockquote { font-size: 13px; } }
