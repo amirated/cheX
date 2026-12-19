@@ -49,6 +49,25 @@ Players can sign in with Google (Firebase Auth) or continue as a guest; the choi
 - `src/account/replayMatch.ts` rebuilds the latest game from its starting ruleset and moves through the same reducer, and `useReview` steps through it.
 - Configure with the `VITE_FIREBASE_*` variables (see `.env.example`). Without them the build is guest-only and none of the account UI shows.
 
+## Blog
+
+Posts are Markdown files in `content/blog/` (the file name becomes the URL: `fianchetto.md` → `/blog/fianchetto/`). `scripts/blog/build.ts` turns them into the blog index, one page per post, an RSS feed (`/blog/feed.xml`) and a sitemap (`/sitemap-blog.xml`, listed in `robots.txt`). Those are generated and gitignored, so edit only `content/blog/`.
+
+- **When it runs:** whenever Vite starts (`npm run dev`, `npm run build`, `vite build`), so nothing extra is needed to deploy. In development, saving a post rebuilds the blog and reloads the page. `npm run blog` builds it on its own.
+- **Front matter:** `title`, `description` (search results and link previews), `published` (`2026-12-19`), and optionally `updated`, `author` (shown as "By …"; posts are signed "the VoltChess team" when it's left out) and `draft: true` (left out of the build).
+- **Study links:** `[King's Indian](study:opening:E60:king-s-indian-defense-fianchetto-variation)` links to that line in Study. The build fails if the id doesn't exist, so links can't silently break. Line ids are in `public/study-data/*.json`.
+- **Board diagrams:** a fenced code block with the language `board`, drawn with the game's own pieces:
+  ```
+  moves: g3 d5 Bg2          (or fen: <FEN>)
+  highlight: f3 e4 d5       (cyan squares)
+  mark: f2 g3 h2            (yellow outlines)
+  arrow: g2-d5              (several allowed, space-separated)
+  flip: true                (Black at the bottom)
+  caption: What the reader should notice.
+  ```
+  An illegal move fails the build.
+- **Search engines:** each post has a canonical URL, Open Graph tags, `BlogPosting` structured data with its published and updated dates, and an entry in the blog sitemap.
+
 ## Accounts on the device
 
 The signed-in player's account (id, username, results) is kept in localStorage (`voltchess:me`) once they have a username. On the next load the game shows it at once and confirms it with Firebase and the server in the background; sign-out clears it. The "choose a username" box never covers a live online game: it waits until the game is over.

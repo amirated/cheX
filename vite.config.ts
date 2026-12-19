@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { offlineAndPreload } from './build/offline';
+import { blogPages, buildBlog } from './scripts/blog/build';
 
 /**
  * In production, Cloudflare serves rules/index.html at both /rules/ and /rules. The Vite dev and
@@ -28,13 +29,42 @@ function publicFolderPages(): Plugin {
   };
 }
 
+/**
+ * The blog: posts are Markdown in content/blog/, turned into pages under blog/ (gitignored) when
+ * Vite starts, so every build and dev server has them. In development, saving a post rebuilds the
+ * blog and reloads the page.
+ */
+function blog(): Plugin {
+  return {
+    name: 'voltchess-blog',
+    config: () => ({ build: { rollupOptions: { input: blogPages() } } }),
+    configureServer(server) {
+      const posts = resolve(__dirname, 'content/blog');
+      server.watcher.add(posts);
+      server.watcher.on('all', (_event, file) => {
+        if (!file.startsWith(posts)) return;
+        try {
+          buildBlog();
+          server.ws.send({ type: 'full-reload' });
+        } catch (e) {
+          server.config.logger.error(`blog: ${(e as Error).message}`);
+        }
+      });
+    },
+  };
+}
+
+// Generate the blog before Vite reads its build inputs (a broken post stops the build here, with
+// the reason).
+buildBlog();
+
 export default defineConfig({
-  plugins: [publicFolderPages(), react(), offlineAndPreload()],
+  plugins: [publicFolderPages(), react(), offlineAndPreload(), blog()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
     // The game (/), the study viewer (/study/) and the content pages (/rules/, /chess-variants/,
-    // /privacy/).
+    // /privacy/). The blog's pages are added by the blog plugin above.
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
