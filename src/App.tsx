@@ -40,6 +40,7 @@ import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
 import { ServerWait } from './components/ServerWait';
 import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type Panel } from './analytics';
+import { watchBoard } from './analytics/board';
 import { movesSince } from './analytics/moves';
 import { UsernamePicker } from './components/account/UsernamePicker';
 import { StarterHint } from './components/mods/StarterHint';
@@ -287,6 +288,15 @@ export default function App() {
   useEffect(() => {
     setContext({ layout, signed_in: account.status === 'signedIn' });
   }, [layout, account.status]);
+  // Did the board actually appear? (Recordings alone can't be trusted to show it.)
+  useEffect(
+    () =>
+      watchBoard({
+        onDrawn: (e) => track(AnalyticsEvent.BoardDrawn, e),
+        onFailed: (e) => track(AnalyticsEvent.BoardFailed, e),
+      }),
+    [],
+  );
   // Once per room, after the seat has settled (joining reports spectator first, then the seat).
   const enteredRoom = useRef<string | null>(null);
   useEffect(() => {

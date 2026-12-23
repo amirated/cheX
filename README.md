@@ -80,6 +80,7 @@ PostHog records the steps visitors take and keeps session recordings, so drop-of
 - **Privacy** (policy at `/privacy/`):
   - **GDPR regions** (EU/EEA, UK, Switzerland and their territories; list in `src/analytics/region.ts`) **and unknown countries:** PostHog runs cookieless (`cookieless_mode: 'always'`), so nothing is stored in the browser, there's no session recording and accounts are never linked. The country comes from Cloudflare's `/cdn-cgi/trace` (`loc=`), then the browser time zone, and is treated as strict if neither works.
   - **Everywhere else:** an anonymous id in localStorage (no cookies), session recordings, and signed-in players linked to their account id and username.
+  - **The board in recordings:** it's a canvas, so it only shows if canvas capture is switched on in the PostHog project settings. The app sets the rate to two frames a second (`captureCanvas` in `src/analytics/index.ts`).
   - **Everywhere:** recordings mask every text field and anything marked `data-private` (usernames, emails), Do Not Track is respected, and PostHog discards IP addresses (project setting).
   - **Switching off:** the button on `/privacy/` (or `?notrack=1`) turns analytics off for that browser and deletes PostHog's data from it.
   - **Testing:** `?privacy_region=eu` or `?privacy_region=other` forces a region for the rest of the tab; `off` clears it.
@@ -92,6 +93,7 @@ The event names below are the enum's string values, which are what PostHog shows
 | --- | --- |
 | Landing page | `landing_viewed`, `play_clicked` (`cta`: hero, nav or bottom), `app_opened` (`entry`: landing, returning, room_link, quick_match_link) |
 | Welcome dialog | `welcome_shown`, `welcome_answered` (`choice`) |
+| Board | `board_drawn` (`ms`, `renderer`, `late`), `board_failed` (not drawn after 8 seconds on a visible page: `waited_ms`, `error`) |
 | First-game hint | `hint_shown`, `hint_finished` (`how`: moved or closed, `used_cartridge`) |
 | Second cartridge | `cartridge_offer_shown`, `cartridge_offer_answered` (`accepted`) |
 | Cartridges and panels | `cartridge_plugged`, `cartridge_ejected` (`mod`, `source`: player or offer), `panel_opened` (library, settings, profile) |

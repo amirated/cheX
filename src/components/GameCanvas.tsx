@@ -1,5 +1,5 @@
 import { Application, extend, useApplication } from '@pixi/react';
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, Text, type Application as PixiApp } from 'pixi.js';
 import { useCallback, useEffect, useState } from 'react';
 import type { HighlightModel } from '../render/board';
 import type { PieceStyle, Theme } from '../render/theme';
@@ -56,10 +56,10 @@ export function GameCanvas({ board, size, highlights, onSquare, flipped, theme, 
       cancelled = true;
     };
   }, []);
-  const onInit = useCallback(() => {
+  const onInit = useCallback((app: PixiApp) => {
     setInitialised(true);
     // The re-render above draws the first frame; announce it once that frame is on screen.
-    requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event(BOARD_DRAWN_EVENT))));
+    requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(BOARD_DRAWN_EVENT, { detail: app.renderer?.name }))));
   }, []);
 
   return (
