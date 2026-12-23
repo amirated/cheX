@@ -40,6 +40,7 @@ import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
 import { ServerWait } from './components/ServerWait';
 import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type Panel } from './analytics';
+import { movesSince } from './analytics/moves';
 import { UsernamePicker } from './components/account/UsernamePicker';
 import { CartridgeTour, tourDone } from './components/mods/CartridgeTour';
 import { ProfileButton, ProfilePanel } from './components/account/ProfilePanel';
@@ -123,6 +124,8 @@ export default function App() {
   /** The player chose to keep playing on this device while the search goes on. */
   const [waitHidden, setWaitHidden] = useState(false);
   const search = useRef<MatchSearch | null>(null);
+  /** The page is about to reload into an online room (tells analytics why a local game ended). */
+  const joiningMatch = useRef(false);
 
   const online = meta.mode === 'online';
   const layout = useLayoutMode();
@@ -191,6 +194,7 @@ export default function App() {
     search.current = findMatch(SERVER_URL, tc, getLoadout(), {
       onFound: (m) => {
         track(AnalyticsEvent.QuickMatchFound, { waited_s: Math.round((Date.now() - since) / 1000), time_control: tcLabel(tc) });
+        joiningMatch.current = true;
         location.search = `?room=${m.roomId}`; // token is already saved; the room page claims the seat
       },
       onError: (message) => {
@@ -224,6 +228,7 @@ export default function App() {
     try {
       const id = await createOnlineRoom(tc, getLoadout());
       track(AnalyticsEvent.FriendRoomCreated, { time_control: tcLabel(tc), cartridges: getLoadout() });
+      joiningMatch.current = true;
       location.search = `?room=${id}`; // reload into the room
     } catch {
       track(AnalyticsEvent.FriendRoomFailed);
@@ -278,7 +283,7 @@ export default function App() {
   // finished only if this page saw it in progress (opening a finished room doesn't count).
   const gameMods = activeMods.join('+') || 'none';
   const gameKind: GameKind = !online ? 'local' : !meta.seat ? 'spectating' : matched ? 'quick_match' : 'friend_room';
-  const watched = useRef<{ started: number; firstPly: number } | null>(null);
+  const watched = useRef<{ started: number; firstPly: number; lastMove: number; abandoned?: boolean } | null>(null);
   useEffect(() => {
     setContext({ layout, signed_in: account.status === 'signedIn' });
   }, [layout, account.status]);
@@ -296,9 +301,10 @@ export default function App() {
   useEffect(() => {
     if (state.ply === 0) watched.current = null;
     if (!over && state.ply > 0 && !watched.current) {
-      watched.current = { started: Date.now(), firstPly: state.ply };
+      watched.current = { started: Date.now(), firstPly: state.ply, lastMove: Date.now() };
       if (state.ply === 1) track(AnalyticsEvent.GameStarted, { kind: gameKind, cartridges: gameMods });
     }
+    if (watched.current) watched.current.lastMove = Date.now();
     if (over && watched.current) {
       const result: GameResult = !online || !meta.seat ? null : state.winner == null ? 'draw' : state.winner === meta.seat ? 'win' : 'loss';
       track(AnalyticsEvent.GameFinished, {
@@ -314,6 +320,48 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.ply, over]);
+  // Moves and cartridge uses made on this device. Moves already on the board when this page
+  // joined are skipped; online, the seat arrives together with the room's real position.
+  const reportedPly = useRef<number | null>(null);
+  useEffect(() => {
+    if (online && !meta.seat) return;
+    const from = reportedPly.current;
+    reportedPly.current = state.ply;
+    if (from === null) return;
+    // (A lower ply is a new game, or a move the server refused: `slice` finds nothing new.)
+    for (const m of movesSince(state.history, from, meta.seat)) {
+      if (m.milestone) track(AnalyticsEvent.MoveMade, { kind: gameKind, move: m.move, color: m.color, cartridges: gameMods });
+      if (m.mod) track(AnalyticsEvent.CartridgeUsed, { kind: gameKind, move: m.move, color: m.color, mod: m.mod, piece: modInfo(m.mod)?.piece });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ply, online, meta.seat]);
+  // Leaving mid-game, once per game. The handler reads the latest game through a ref.
+  const onLeave = useRef(() => {});
+  useEffect(() => {
+    onLeave.current = () => {
+      const w = watched.current;
+      if (!w || w.abandoned || over || gameKind === 'spectating') return;
+      w.abandoned = true;
+      const now = Date.now();
+      track(
+        AnalyticsEvent.GameAbandoned,
+        {
+          kind: gameKind,
+          reason: joiningMatch.current ? 'joined_match' : 'left_page',
+          moves: Math.ceil(state.ply / 2),
+          minutes: Math.round((now - w.started) / 6000) / 10,
+          idle_s: Math.round((now - w.lastMove) / 1000),
+          cartridges: gameMods,
+        },
+        { leaving: true },
+      );
+    };
+  });
+  useEffect(() => {
+    const leave = () => onLeave.current();
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, []);
   const resetGame = () => {
     if (over) track(AnalyticsEvent.RematchClicked, { kind: gameKind });
     else track(AnalyticsEvent.BoardReset, { moves: Math.ceil(state.ply / 2), kind: gameKind });

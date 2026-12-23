@@ -133,6 +133,7 @@ export function StudyApp() {
         <nav aria-label="Site">
           <a href="/chess-variants/" className="hide-sm">Chess variants</a>
           <a href="/rules/" className="hide-sm">Rules</a>
+          <a href="/blog/" className="hide-sm">Blog</a>
           <a href="/study/" aria-current="page">Study</a>
           <a className="btn" href="/">Play</a>
         </nav>

@@ -94,7 +94,7 @@ The event names below are the enum's string values, which are what PostHog shows
 | Welcome dialog | `welcome_shown`, `welcome_answered` (`choice`) |
 | Mods tour | `tour_step_viewed` (`step` of 5), `tour_completed`, `tour_skipped` (`at_step`) |
 | Cartridges and panels | `cartridge_plugged`, `cartridge_ejected` (`mod`, `during_tour`), `panel_opened` (library, settings, profile) |
-| Games | `game_started` (first move), `game_finished` (`ending`, `result`, `moves`, `minutes`), `board_reset`, `resigned`, `rematch_clicked`, `room_entered` (`kind`) |
+| Games | `game_started` (first move), `move_made` (`move`; moves 1–5, then every fifth), `cartridge_used` (`mod`, `move`), `game_finished` (`ending`, `result`, `moves`, `minutes`), `game_abandoned` (page left mid-game: `reason`, `moves`, `idle_s`), `board_reset`, `resigned`, `rematch_clicked`, `room_entered` (`kind`) |
 | Online | `quick_match_started`, `quick_match_found` (`waited_s`), `quick_match_cancelled`, `quick_match_failed`, `friend_room_created`, `friend_room_failed` |
 | Accounts | `sign_in_started`, `signed_in`, `sign_in_cancelled`, `sign_in_failed`, `sign_in_redirected`, `username_claimed`, `username_rejected`, `account_load_failed`, `signed_out` |
 | Study and content pages | `study_category_viewed`, `study_line_opened`, `content_link_clicked` (Rules, Chess variants and Privacy pages) |
