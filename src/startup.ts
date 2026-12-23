@@ -1,6 +1,6 @@
 /** Signals between the parts of a page as it starts up. */
 
-/** Fired on `window` when the board has drawn its first frame. */
+/** Fired on `window` when the board has drawn its first frame (`detail`: the renderer in use). */
 export const BOARD_DRAWN_EVENT = 'voltchess:board-drawn';
 
 /**

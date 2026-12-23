@@ -16,6 +16,10 @@ export enum AnalyticsEvent {
   PlayClicked = 'play_clicked',
   AppOpened = 'app_opened',
 
+  // Whether the game's board appeared (see `board.ts`)
+  BoardDrawn = 'board_drawn',
+  BoardFailed = 'board_failed',
+
   // First-visit welcome dialog
   WelcomeShown = 'welcome_shown',
   WelcomeAnswered = 'welcome_answered',
@@ -98,6 +102,10 @@ export interface EventProps {
   [AnalyticsEvent.LandingViewed]: { revisit: boolean };
   [AnalyticsEvent.PlayClicked]: { cta: PlayCta };
   [AnalyticsEvent.AppOpened]: { entry: AppEntry };
+
+  /** `late`: it drew after `board_failed` had already been sent. */
+  [AnalyticsEvent.BoardDrawn]: { ms: number; renderer: string; late: boolean };
+  [AnalyticsEvent.BoardFailed]: { waited_ms: number; error: string | null };
 
   [AnalyticsEvent.WelcomeShown]: NoProps;
   [AnalyticsEvent.WelcomeAnswered]: { choice: 'guest' | 'signedIn' };

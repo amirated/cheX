@@ -85,7 +85,7 @@ export function OnlineBar(props: Props) {
     }
     return (
       <div key="idle" className="online-bar is-swap">
-        <span className={createError ? 'online-error' : 'online-hint'}>{createError ?? 'Playing on this device'}</span>
+        <span className={createError ? 'online-error' : 'online-hint'}>{createError ?? '2 players on this device'}</span>
         <button className="reset" type="button" onClick={() => setPicking('match')}>
           Quick match
         </button>

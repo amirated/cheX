@@ -133,7 +133,14 @@ export function initAnalytics(page: AppPage): void {
       capture_pageview: 'history_change',
       capture_pageleave: true,
       autocapture: true,
-      session_recording: { maskAllInputs: true, maskTextSelector: PRIVATE_SELECTOR },
+      session_recording: {
+        maskAllInputs: true,
+        maskTextSelector: PRIVATE_SELECTOR,
+        // The board is a canvas. Capturing it is switched on in the PostHog project settings;
+        // two frames a second also catch a piece being picked up before it moves (the two taps are
+        // often about half a second apart). Unchanged frames aren't sent.
+        captureCanvas: { canvasFps: 2 },
+      },
       loaded: () => {
         const p = posthog;
         p.register({ app_page: page, device: deviceKind(), privacy_region: where } satisfies Partial<ContextProps>);
