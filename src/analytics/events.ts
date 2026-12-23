@@ -8,6 +8,7 @@
  * The string values are what PostHog shows and what funnels and insights are built on, so
  * don't rename them: a renamed event starts a new series and the old history stays behind.
  */
+import type { Color } from '../types/game';
 
 export enum AnalyticsEvent {
   // Landing page and entry
@@ -19,10 +20,13 @@ export enum AnalyticsEvent {
   WelcomeShown = 'welcome_shown',
   WelcomeAnswered = 'welcome_answered',
 
-  // Cartridge tour
-  TourStepViewed = 'tour_step_viewed',
-  TourCompleted = 'tour_completed',
-  TourSkipped = 'tour_skipped',
+  // First-game hint on the board (replaced the tour_* events in December 2026)
+  HintShown = 'hint_shown',
+  HintFinished = 'hint_finished',
+
+  // "Add a second cartridge" on the result card
+  CartridgeOfferShown = 'cartridge_offer_shown',
+  CartridgeOfferAnswered = 'cartridge_offer_answered',
 
   // Cartridges and panels
   CartridgePlugged = 'cartridge_plugged',
@@ -32,7 +36,10 @@ export enum AnalyticsEvent {
   // Games
   RoomEntered = 'room_entered',
   GameStarted = 'game_started',
+  MoveMade = 'move_made',
+  CartridgeUsed = 'cartridge_used',
   GameFinished = 'game_finished',
+  GameAbandoned = 'game_abandoned',
   BoardReset = 'board_reset',
   RematchClicked = 'rematch_clicked',
   Resigned = 'resigned',
@@ -81,7 +88,8 @@ type TimeControlLabel = string;
 interface CartridgeProps {
   mod: string;
   piece: string | undefined;
-  during_tour: boolean;
+  /** 'offer': the second cartridge offered after a game. */
+  source: 'player' | 'offer';
   /** The full set plugged in after this change. */
   cartridges: string[];
 }
@@ -94,9 +102,12 @@ export interface EventProps {
   [AnalyticsEvent.WelcomeShown]: NoProps;
   [AnalyticsEvent.WelcomeAnswered]: { choice: 'guest' | 'signedIn' };
 
-  [AnalyticsEvent.TourStepViewed]: { step: number; of: number };
-  [AnalyticsEvent.TourCompleted]: NoProps;
-  [AnalyticsEvent.TourSkipped]: { at_step: number };
+  [AnalyticsEvent.HintShown]: { kind: GameKind };
+  /** `used_cartridge`: the first move was the leap the hint pointed at. */
+  [AnalyticsEvent.HintFinished]: { how: 'moved' | 'closed'; used_cartridge: boolean };
+
+  [AnalyticsEvent.CartridgeOfferShown]: { mod: string };
+  [AnalyticsEvent.CartridgeOfferAnswered]: { mod: string; accepted: boolean };
 
   [AnalyticsEvent.CartridgePlugged]: CartridgeProps;
   [AnalyticsEvent.CartridgeEjected]: CartridgeProps;
@@ -104,6 +115,10 @@ export interface EventProps {
 
   [AnalyticsEvent.RoomEntered]: { kind: GameKind; cartridges: string };
   [AnalyticsEvent.GameStarted]: { kind: GameKind; cartridges: string };
+  /** Moves 1–5, then every fifth (see `moves.ts`). Online, each player reports only their own. */
+  [AnalyticsEvent.MoveMade]: { kind: GameKind; move: number; color: Color; cartridges: string };
+  /** Every use, whichever move it falls on. */
+  [AnalyticsEvent.CartridgeUsed]: { kind: GameKind; move: number; color: Color; mod: string; piece: string | undefined };
   [AnalyticsEvent.GameFinished]: {
     kind: GameKind;
     /** The game's final status: checkmate, stalemate, draw, timeout, resigned… */
@@ -112,6 +127,20 @@ export interface EventProps {
     result: GameResult;
     moves: number;
     minutes: number;
+    cartridges: string;
+  };
+  /**
+   * The page was closed, reloaded or left with a game in progress. An online game can still be
+   * resumed afterwards, so a `game_finished` may follow.
+   */
+  [AnalyticsEvent.GameAbandoned]: {
+    kind: GameKind;
+    /** 'joined_match': left a local game because an online one was ready. */
+    reason: 'left_page' | 'joined_match';
+    moves: number;
+    minutes: number;
+    /** Seconds since the last move by either side. */
+    idle_s: number;
     cartridges: string;
   };
   [AnalyticsEvent.BoardReset]: { kind: GameKind; moves: number };

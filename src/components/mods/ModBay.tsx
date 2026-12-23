@@ -81,7 +81,6 @@ export function ModBay({ mods, editable, onOpenLibrary, onEject, fresh, levels, 
               <button
                 key={id}
                 type="button"
-                data-tour={`slot-${piece}`}
                 className={`bay-slot is-loaded${fresh === id ? ' is-fresh' : ''}`}
                 disabled={!editable}
                 onClick={() => onEject(mod.id)}
@@ -103,7 +102,6 @@ export function ModBay({ mods, editable, onOpenLibrary, onEject, fresh, levels, 
             <button
               key={`empty-${piece}`}
               type="button"
-              data-tour={`slot-${piece}`}
               className={`bay-slot is-empty${inLab ? ' is-lab' : ''}`}
               disabled={!editable}
               onClick={onOpenLibrary}

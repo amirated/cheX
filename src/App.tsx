@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoardFx } from './components/BoardFx';
 import { BAY_DEPTH, ModBay } from './components/mods/ModBay';
 import { ModLibrary, ModsButton } from './components/mods/ModLibrary';
@@ -29,7 +29,7 @@ import type { Color } from './types/game';
 import type { PipInfo } from './components/PieceView';
 import { ModStatusLine } from './components/mods/ModStatusLine';
 import { pieceModStatus } from './engine/rules/modifiers';
-import { levelOf } from './engine/rules/charges';
+import { levelOf, modOfMove } from './engine/rules/charges';
 import { playerLevel } from './variants/progression';
 import { useReview } from './hooks/useReview';
 import { AutoHeight } from './components/AutoHeight';
@@ -40,8 +40,10 @@ import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
 import { ServerWait } from './components/ServerWait';
 import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type Panel } from './analytics';
+import { movesSince } from './analytics/moves';
 import { UsernamePicker } from './components/account/UsernamePicker';
-import { CartridgeTour, tourDone } from './components/mods/CartridgeTour';
+import { StarterHint } from './components/mods/StarterHint';
+import { hintDone, rememberHint, rememberOffer, secondModFor, STARTER_MOD } from './variants/starter';
 import { ProfileButton, ProfilePanel } from './components/account/ProfilePanel';
 
 /** `?room=CODE` → online game against the Rust server; otherwise local pass-and-play.
@@ -110,9 +112,8 @@ export default function App() {
   const prefs = usePreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  // First run: walk the player through the mod bay (local games only, after any sign-in steps).
-  const [tourOn, setTourOn] = useState(() => !tourDone());
-  const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+  // First game: point out the starter cartridge's move on the board (after any sign-in steps).
+  const [hintOn, setHintOn] = useState(() => !hintDone());
   const loadout = useLoadout();
   const [freshMod, setFreshMod] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -123,6 +124,8 @@ export default function App() {
   /** The player chose to keep playing on this device while the search goes on. */
   const [waitHidden, setWaitHidden] = useState(false);
   const search = useRef<MatchSearch | null>(null);
+  /** The page is about to reload into an online room (tells analytics why a local game ended). */
+  const joiningMatch = useRef(false);
 
   const online = meta.mode === 'online';
   const layout = useLayoutMode();
@@ -157,7 +160,7 @@ export default function App() {
   }, [state]);
 
   /** Plug a cartridge in or eject it. Locally that restarts the game with the new rules. */
-  const toggleMod = (id: string) => {
+  const toggleMod = (id: string, source: 'player' | 'offer' = 'player') => {
     const plugging = !loadout.includes(id);
     // A piece has one slot: plugging a mod in replaces whatever that slot held.
     const piece = modInfo(id)?.piece;
@@ -167,7 +170,7 @@ export default function App() {
       if (midGame && !window.confirm('Changing mods starts a new game. Continue?')) return;
       transport.send({ type: 'reset', ruleset: rulesetFor(next, playerLevel) });
     }
-    track(plugging ? AnalyticsEvent.CartridgePlugged : AnalyticsEvent.CartridgeEjected, { mod: id, piece, during_tour: tourOn, cartridges: next });
+    track(plugging ? AnalyticsEvent.CartridgePlugged : AnalyticsEvent.CartridgeEjected, { mod: id, piece, source, cartridges: next });
     setLoadout(next);
     setFreshMod(plugging ? id : null);
     playSound(plugging ? 'plug' : 'eject');
@@ -191,6 +194,7 @@ export default function App() {
     search.current = findMatch(SERVER_URL, tc, getLoadout(), {
       onFound: (m) => {
         track(AnalyticsEvent.QuickMatchFound, { waited_s: Math.round((Date.now() - since) / 1000), time_control: tcLabel(tc) });
+        joiningMatch.current = true;
         location.search = `?room=${m.roomId}`; // token is already saved; the room page claims the seat
       },
       onError: (message) => {
@@ -224,6 +228,7 @@ export default function App() {
     try {
       const id = await createOnlineRoom(tc, getLoadout());
       track(AnalyticsEvent.FriendRoomCreated, { time_control: tcLabel(tc), cartridges: getLoadout() });
+      joiningMatch.current = true;
       location.search = `?room=${id}`; // reload into the room
     } catch {
       track(AnalyticsEvent.FriendRoomFailed);
@@ -278,7 +283,7 @@ export default function App() {
   // finished only if this page saw it in progress (opening a finished room doesn't count).
   const gameMods = activeMods.join('+') || 'none';
   const gameKind: GameKind = !online ? 'local' : !meta.seat ? 'spectating' : matched ? 'quick_match' : 'friend_room';
-  const watched = useRef<{ started: number; firstPly: number } | null>(null);
+  const watched = useRef<{ started: number; firstPly: number; lastMove: number; abandoned?: boolean } | null>(null);
   useEffect(() => {
     setContext({ layout, signed_in: account.status === 'signedIn' });
   }, [layout, account.status]);
@@ -296,9 +301,10 @@ export default function App() {
   useEffect(() => {
     if (state.ply === 0) watched.current = null;
     if (!over && state.ply > 0 && !watched.current) {
-      watched.current = { started: Date.now(), firstPly: state.ply };
+      watched.current = { started: Date.now(), firstPly: state.ply, lastMove: Date.now() };
       if (state.ply === 1) track(AnalyticsEvent.GameStarted, { kind: gameKind, cartridges: gameMods });
     }
+    if (watched.current) watched.current.lastMove = Date.now();
     if (over && watched.current) {
       const result: GameResult = !online || !meta.seat ? null : state.winner == null ? 'draw' : state.winner === meta.seat ? 'win' : 'loss';
       track(AnalyticsEvent.GameFinished, {
@@ -314,6 +320,98 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.ply, over]);
+  // Moves and cartridge uses made on this device. Moves already on the board when this page
+  // joined are skipped; online, the seat arrives together with the room's real position.
+  const reportedPly = useRef<number | null>(null);
+  useEffect(() => {
+    if (online && !meta.seat) return;
+    const from = reportedPly.current;
+    reportedPly.current = state.ply;
+    if (from === null) return;
+    // (A lower ply is a new game, or a move the server refused: `slice` finds nothing new.)
+    for (const m of movesSince(state.history, from, meta.seat)) {
+      if (m.milestone) track(AnalyticsEvent.MoveMade, { kind: gameKind, move: m.move, color: m.color, cartridges: gameMods });
+      if (m.mod) track(AnalyticsEvent.CartridgeUsed, { kind: gameKind, move: m.move, color: m.color, mod: m.mod, piece: modInfo(m.mod)?.piece });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ply, online, meta.seat]);
+  // Leaving mid-game, once per game. The handler reads the latest game through a ref.
+  const onLeave = useRef(() => {});
+  useEffect(() => {
+    onLeave.current = () => {
+      const w = watched.current;
+      if (!w || w.abandoned || over || gameKind === 'spectating') return;
+      w.abandoned = true;
+      const now = Date.now();
+      track(
+        AnalyticsEvent.GameAbandoned,
+        {
+          kind: gameKind,
+          reason: joiningMatch.current ? 'joined_match' : 'left_page',
+          moves: Math.ceil(state.ply / 2),
+          minutes: Math.round((now - w.started) / 6000) / 10,
+          idle_s: Math.round((now - w.lastMove) / 1000),
+          cartridges: gameMods,
+        },
+        { leaving: true },
+      );
+    };
+  });
+  useEffect(() => {
+    const leave = () => onLeave.current();
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, []);
+  // First-game hint: up until the player's first move, or until they close it.
+  const hintVisible =
+    hintOn &&
+    activeMods.includes(STARTER_MOD) &&
+    myTurn &&
+    !over &&
+    state.ply <= 1 &&
+    !searching &&
+    !review.reviewing &&
+    onboarded &&
+    account.status !== 'loading' &&
+    !(account.status === 'signedIn' && account.me?.username == null);
+  const hintShownAt = useRef<number | null>(null);
+  const endHint = (how: 'moved' | 'closed') => {
+    const last = state.history.at(-1);
+    track(AnalyticsEvent.HintFinished, { how, used_cartridge: how === 'moved' && !!last && modOfMove(last) === STARTER_MOD });
+    setHintOn(false);
+    rememberHint();
+    setLoadout(getLoadout()); // the starter was only a default until now: keep it for next time
+  };
+  useEffect(() => {
+    if (!hintVisible || hintShownAt.current !== null) return;
+    hintShownAt.current = state.ply;
+    track(AnalyticsEvent.HintShown, { kind: gameKind });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hintVisible]);
+  useEffect(() => {
+    if (hintOn && hintShownAt.current !== null && state.ply > hintShownAt.current) endHint('moved');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ply]);
+
+  // After a finished local game: offer a second cartridge, once. (Not online, where a different
+  // set of cartridges would make the next opponent harder to find.)
+  const [offerDone, setOfferDone] = useState(false);
+  const offer = !online && fx.over?.live && !offerDone ? secondModFor(loadout) : null;
+  const offerVisible = !!offer && !!showOver && !review.reviewing;
+  const offerTracked = useRef(false);
+  useEffect(() => {
+    if (!offerVisible || !offer || offerTracked.current) return;
+    offerTracked.current = true;
+    track(AnalyticsEvent.CartridgeOfferShown, { mod: offer });
+  }, [offerVisible, offer]);
+  const answerOffer = (accepted: boolean) => {
+    if (!offer) return;
+    track(AnalyticsEvent.CartridgeOfferAnswered, { mod: offer, accepted });
+    rememberOffer();
+    setOfferDone(true);
+    if (accepted) toggleMod(offer, 'offer'); // plugs it in and starts a new game
+  };
+
   const resetGame = () => {
     if (over) track(AnalyticsEvent.RematchClicked, { kind: gameKind });
     else track(AnalyticsEvent.BoardReset, { moves: Math.ceil(state.ply / 2), kind: gameKind });
@@ -436,7 +534,7 @@ export default function App() {
         setSettingsOpen(false);
         setProfileOpen(false);
       }}
-      onEject={toggleMod}
+      onEject={(id) => toggleMod(id)}
     />
   );
 
@@ -563,6 +661,9 @@ export default function App() {
                 checkSquare={review.reviewing ? null : highlights.checkSquare}
                 mate={state.status === 'checkmate' && !review.reviewing}
               />
+              {hintVisible && (
+                <StarterHint state={state} flipped={meta.seat === 'black'} selecting={!!highlights.selected} onClose={() => endHint('closed')} />
+              )}
               {review.reviewing && (
                 <button type="button" className="review-chip" onClick={review.toLive}>
                   <span>
@@ -576,9 +677,21 @@ export default function App() {
                   key={showOver.seq}
                   info={showOver}
                   seat={online ? meta.seat : undefined}
-                  onRematch={canRematch ? resetGame : undefined}
+                  offer={offer ? modInfo(offer) : undefined}
+                  onAcceptOffer={() => answerOffer(true)}
+                  onRematch={
+                    canRematch
+                      ? () => {
+                          answerOffer(false);
+                          resetGame();
+                        }
+                      : undefined
+                  }
                   onNewOpponent={matched ? () => quickMatch(clock?.timeControl ?? null) : undefined}
-                  onDismiss={() => setDismissed(showOver.seq)}
+                  onDismiss={() => {
+                    answerOffer(false);
+                    setDismissed(showOver.seq);
+                  }}
                 />
               )}
             </div>
@@ -602,25 +715,12 @@ export default function App() {
           loadout={loadout}
           active={activeMods}
           editable={!online}
-          onToggle={toggleMod}
+          onToggle={(id) => toggleMod(id)}
           onClose={() => setLibraryOpen(false)}
         />
       )}
       {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
       {!onboarded && account.status === 'guest' && <Onboarding />}
-      {tourOn &&
-        !online &&
-        !searching &&
-        onboarded &&
-        account.status !== 'loading' &&
-        !(account.status === 'signedIn' && account.me?.username == null) && (
-          <CartridgeTour
-            loadout={loadout}
-            libraryOpen={libraryOpen}
-            onCloseLibrary={closeLibrary}
-            onDone={() => setTourOn(false)}
-          />
-        )}
       {/* Signed in = must have a username: nothing else is usable until the account loads and has one.
           Never over a live online game, though: it waits until the game is over. */}
       {account.status === 'signedIn' && account.me?.username == null && !(online && meta.seat && !over) && (

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { normalizeLoadout } from './catalog';
+import { defaultLoadout } from './starter';
 
 /**
  * The cartridges plugged into this device's mod bay: at most one per piece slot
@@ -12,11 +13,14 @@ const listeners = new Set<() => void>();
 
 function load(): string[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
+    const saved = localStorage.getItem(KEY);
+    // Nothing saved yet: a first-time player starts with the starter cartridge plugged in.
+    if (saved === null) return defaultLoadout();
+    const raw = JSON.parse(saved) as unknown;
     if (!Array.isArray(raw)) return [];
     return normalizeLoadout(raw.filter((id): id is string => typeof id === 'string'));
   } catch {
-    return [];
+    return defaultLoadout();
   }
 }
 
