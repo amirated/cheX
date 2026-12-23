@@ -922,30 +922,37 @@ html, body, #root {
   .hud .hud-reset { padding: 0; }
 }
 
-/* ── First-run cartridge tour (CartridgeTour.tsx) ── */
-.tour { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
-.tour-block { position: fixed; pointer-events: auto; background: rgba(4, 4, 8, .72); }
-.tour-hole {
-  position: fixed; pointer-events: auto; border: 2px solid var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 40%, transparent);
-  transition: left .2s, top .2s, width .2s, height .2s;
+/* ── First-game hint: the starter cartridge's move, drawn on the board (StarterHint.tsx) ── */
+.starter-hint { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.starter-hint svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.starter-ring { fill: none; stroke: var(--shell); stroke-width: .05; animation: starter-pulse 1.6s ease-in-out infinite; }
+.starter-path { stroke: var(--shell); stroke-width: .05; stroke-linecap: round; stroke-dasharray: 1; opacity: .7; animation: starter-draw 2.4s ease-out infinite; }
+.starter-target { fill: var(--shell); animation: starter-land 2.4s ease-out infinite; }
+@keyframes starter-pulse { 50% { stroke-width: .1; opacity: .55; } }
+@keyframes starter-draw { from { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
+@keyframes starter-land { 0%, 35% { opacity: .25; } 50%, 100% { opacity: 1; } }
+.starter-line {
+  position: absolute; left: 50%; top: 37.5%; transform: translate(-50%, -50%); width: max-content; max-width: 94%;
+  display: flex; align-items: center; gap: 8px; padding: 10px 6px 10px 14px;
+  background: rgba(10, 10, 16, .92); color: #fff; border: 1px solid var(--shell); border-radius: var(--radius);
+  font-size: 14px; line-height: 1.35;
 }
-/* On action steps the spotlit element itself takes the tap. */
-.tour-hole.is-action { pointer-events: none; animation: tour-pulse 1.4s ease-in-out infinite; }
-@keyframes tour-pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 12%, transparent), 0 0 32px color-mix(in srgb, var(--accent) 55%, transparent); } }
-.tour-card {
-  position: fixed; pointer-events: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px;
-  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 18px 60px rgba(0, 0, 0, .7);
-  transition: top .2s, left .2s;
+.starter-line strong { color: var(--shell); }
+.starter-line button {
+  flex: none; width: 36px; height: 36px; pointer-events: auto; cursor: pointer;
+  background: none; border: 0; color: inherit; font-size: 20px; line-height: 1;
 }
-.tour-card h2 { margin: 0; font-size: 18px; line-height: 1.2; }
-.tour-card p { margin: 0; font-size: 14px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 85%, var(--muted)); }
-.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.tour-hint { font-size: 13px; font-weight: 700; color: var(--accent); }
-.tour-diagram { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
-.tour-diagram .move-diagram { width: 112px; height: 112px; flex: none; }
-.tour-diagram i { display: inline-block; vertical-align: middle; margin-right: 4px; }
-@media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; } .tour-hole.is-action { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .starter-ring, .starter-path, .starter-target { animation: none; } }
+
+/* Result card: a second cartridge for the next game. */
+.gameover-offer {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 10px; text-align: left;
+  background: var(--panel-2); border: 1px solid var(--shell); border-radius: var(--radius);
+}
+.gameover-offer .move-diagram { width: 84px; height: 84px; flex: none; }
+.gameover-offer > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-size: 13px; color: var(--muted); }
+.gameover-offer strong { font-size: 14px; color: var(--ink); }
+.gameover-offer .reset { margin-top: 4px; }
 
 /* ── Waiting for the game server: a card over the board with a chess fact (ServerWait.tsx) ── */
 .server-wait {

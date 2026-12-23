@@ -1,11 +1,16 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { GameOverInfo } from '../feedback/useGameFeedback';
 import type { Color, GameStatus } from '../types/game';
+import type { ModInfo } from '../variants/catalog';
+import { MoveDiagram } from './mods/MoveDiagram';
 
 interface Props {
   info: GameOverInfo;
   /** Online seat; null = spectator; undefined = local game. */
   seat: Color | null | undefined;
+  /** A cartridge to suggest for the next game. */
+  offer?: ModInfo;
+  onAcceptOffer?: () => void;
   onRematch?: () => void;
   onNewOpponent?: () => void;
   onDismiss: () => void;
@@ -53,7 +58,7 @@ const CONFETTI = 36;
  * Full-board result card: impossible to miss, but one tap ("View board") gets it out
  * of the way to study the final position.
  */
-export function GameOverOverlay({ info, seat, onRematch, onNewOpponent, onDismiss }: Props) {
+export function GameOverOverlay({ info, seat, offer, onAcceptOffer, onRematch, onNewOpponent, onDismiss }: Props) {
   const outcome: 'win' | 'lose' | 'draw' | 'neutral' = !info.winner
     ? 'draw'
     : seat
@@ -96,6 +101,18 @@ export function GameOverOverlay({ info, seat, onRematch, onNewOpponent, onDismis
           {headline}
         </strong>
         <span className="gameover-sub">{subtitle(info, seat)}</span>
+        {offer && (
+          <div className="gameover-offer" style={{ '--shell': offer.shell } as CSSProperties}>
+            <MoveDiagram mod={offer} />
+            <div>
+              <strong>Add the {offer.name}?</strong>
+              <span>{offer.tagline}</span>
+              <button type="button" className="reset" onClick={onAcceptOffer}>
+                Plug in and play
+              </button>
+            </div>
+          </div>
+        )}
         <div className="gameover-actions">
           {onNewOpponent && (
             <button ref={primary} className="reset" type="button" onClick={onNewOpponent}>
@@ -103,7 +120,7 @@ export function GameOverOverlay({ info, seat, onRematch, onNewOpponent, onDismis
             </button>
           )}
           {onRematch && (
-            <button ref={onNewOpponent ? undefined : primary} className={onNewOpponent ? 'ghost' : 'reset'} type="button" onClick={onRematch}>
+            <button ref={onNewOpponent ? undefined : primary} className={onNewOpponent || offer ? 'ghost' : 'reset'} type="button" onClick={onRematch}>
               {seat === undefined ? 'Play again' : 'Rematch'}
             </button>
           )}

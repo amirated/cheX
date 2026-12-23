@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoardFx } from './components/BoardFx';
 import { BAY_DEPTH, ModBay } from './components/mods/ModBay';
 import { ModLibrary, ModsButton } from './components/mods/ModLibrary';
@@ -29,7 +29,7 @@ import type { Color } from './types/game';
 import type { PipInfo } from './components/PieceView';
 import { ModStatusLine } from './components/mods/ModStatusLine';
 import { pieceModStatus } from './engine/rules/modifiers';
-import { levelOf } from './engine/rules/charges';
+import { levelOf, modOfMove } from './engine/rules/charges';
 import { playerLevel } from './variants/progression';
 import { useReview } from './hooks/useReview';
 import { AutoHeight } from './components/AutoHeight';
@@ -42,7 +42,8 @@ import { ServerWait } from './components/ServerWait';
 import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type Panel } from './analytics';
 import { movesSince } from './analytics/moves';
 import { UsernamePicker } from './components/account/UsernamePicker';
-import { CartridgeTour, tourDone } from './components/mods/CartridgeTour';
+import { StarterHint } from './components/mods/StarterHint';
+import { hintDone, rememberHint, rememberOffer, secondModFor, STARTER_MOD } from './variants/starter';
 import { ProfileButton, ProfilePanel } from './components/account/ProfilePanel';
 
 /** `?room=CODE` → online game against the Rust server; otherwise local pass-and-play.
@@ -111,9 +112,8 @@ export default function App() {
   const prefs = usePreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  // First run: walk the player through the mod bay (local games only, after any sign-in steps).
-  const [tourOn, setTourOn] = useState(() => !tourDone());
-  const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+  // First game: point out the starter cartridge's move on the board (after any sign-in steps).
+  const [hintOn, setHintOn] = useState(() => !hintDone());
   const loadout = useLoadout();
   const [freshMod, setFreshMod] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -160,7 +160,7 @@ export default function App() {
   }, [state]);
 
   /** Plug a cartridge in or eject it. Locally that restarts the game with the new rules. */
-  const toggleMod = (id: string) => {
+  const toggleMod = (id: string, source: 'player' | 'offer' = 'player') => {
     const plugging = !loadout.includes(id);
     // A piece has one slot: plugging a mod in replaces whatever that slot held.
     const piece = modInfo(id)?.piece;
@@ -170,7 +170,7 @@ export default function App() {
       if (midGame && !window.confirm('Changing mods starts a new game. Continue?')) return;
       transport.send({ type: 'reset', ruleset: rulesetFor(next, playerLevel) });
     }
-    track(plugging ? AnalyticsEvent.CartridgePlugged : AnalyticsEvent.CartridgeEjected, { mod: id, piece, during_tour: tourOn, cartridges: next });
+    track(plugging ? AnalyticsEvent.CartridgePlugged : AnalyticsEvent.CartridgeEjected, { mod: id, piece, source, cartridges: next });
     setLoadout(next);
     setFreshMod(plugging ? id : null);
     playSound(plugging ? 'plug' : 'eject');
@@ -362,6 +362,56 @@ export default function App() {
     window.addEventListener('pagehide', leave);
     return () => window.removeEventListener('pagehide', leave);
   }, []);
+  // First-game hint: up until the player's first move, or until they close it.
+  const hintVisible =
+    hintOn &&
+    activeMods.includes(STARTER_MOD) &&
+    myTurn &&
+    !over &&
+    state.ply <= 1 &&
+    !searching &&
+    !review.reviewing &&
+    onboarded &&
+    account.status !== 'loading' &&
+    !(account.status === 'signedIn' && account.me?.username == null);
+  const hintShownAt = useRef<number | null>(null);
+  const endHint = (how: 'moved' | 'closed') => {
+    const last = state.history.at(-1);
+    track(AnalyticsEvent.HintFinished, { how, used_cartridge: how === 'moved' && !!last && modOfMove(last) === STARTER_MOD });
+    setHintOn(false);
+    rememberHint();
+    setLoadout(getLoadout()); // the starter was only a default until now: keep it for next time
+  };
+  useEffect(() => {
+    if (!hintVisible || hintShownAt.current !== null) return;
+    hintShownAt.current = state.ply;
+    track(AnalyticsEvent.HintShown, { kind: gameKind });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hintVisible]);
+  useEffect(() => {
+    if (hintOn && hintShownAt.current !== null && state.ply > hintShownAt.current) endHint('moved');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ply]);
+
+  // After a finished local game: offer a second cartridge, once. (Not online, where a different
+  // set of cartridges would make the next opponent harder to find.)
+  const [offerDone, setOfferDone] = useState(false);
+  const offer = !online && fx.over?.live && !offerDone ? secondModFor(loadout) : null;
+  const offerVisible = !!offer && !!showOver && !review.reviewing;
+  const offerTracked = useRef(false);
+  useEffect(() => {
+    if (!offerVisible || !offer || offerTracked.current) return;
+    offerTracked.current = true;
+    track(AnalyticsEvent.CartridgeOfferShown, { mod: offer });
+  }, [offerVisible, offer]);
+  const answerOffer = (accepted: boolean) => {
+    if (!offer) return;
+    track(AnalyticsEvent.CartridgeOfferAnswered, { mod: offer, accepted });
+    rememberOffer();
+    setOfferDone(true);
+    if (accepted) toggleMod(offer, 'offer'); // plugs it in and starts a new game
+  };
+
   const resetGame = () => {
     if (over) track(AnalyticsEvent.RematchClicked, { kind: gameKind });
     else track(AnalyticsEvent.BoardReset, { moves: Math.ceil(state.ply / 2), kind: gameKind });
@@ -484,7 +534,7 @@ export default function App() {
         setSettingsOpen(false);
         setProfileOpen(false);
       }}
-      onEject={toggleMod}
+      onEject={(id) => toggleMod(id)}
     />
   );
 
@@ -611,6 +661,9 @@ export default function App() {
                 checkSquare={review.reviewing ? null : highlights.checkSquare}
                 mate={state.status === 'checkmate' && !review.reviewing}
               />
+              {hintVisible && (
+                <StarterHint state={state} flipped={meta.seat === 'black'} selecting={!!highlights.selected} onClose={() => endHint('closed')} />
+              )}
               {review.reviewing && (
                 <button type="button" className="review-chip" onClick={review.toLive}>
                   <span>
@@ -624,9 +677,21 @@ export default function App() {
                   key={showOver.seq}
                   info={showOver}
                   seat={online ? meta.seat : undefined}
-                  onRematch={canRematch ? resetGame : undefined}
+                  offer={offer ? modInfo(offer) : undefined}
+                  onAcceptOffer={() => answerOffer(true)}
+                  onRematch={
+                    canRematch
+                      ? () => {
+                          answerOffer(false);
+                          resetGame();
+                        }
+                      : undefined
+                  }
                   onNewOpponent={matched ? () => quickMatch(clock?.timeControl ?? null) : undefined}
-                  onDismiss={() => setDismissed(showOver.seq)}
+                  onDismiss={() => {
+                    answerOffer(false);
+                    setDismissed(showOver.seq);
+                  }}
                 />
               )}
             </div>
@@ -650,25 +715,12 @@ export default function App() {
           loadout={loadout}
           active={activeMods}
           editable={!online}
-          onToggle={toggleMod}
+          onToggle={(id) => toggleMod(id)}
           onClose={() => setLibraryOpen(false)}
         />
       )}
       {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
       {!onboarded && account.status === 'guest' && <Onboarding />}
-      {tourOn &&
-        !online &&
-        !searching &&
-        onboarded &&
-        account.status !== 'loading' &&
-        !(account.status === 'signedIn' && account.me?.username == null) && (
-          <CartridgeTour
-            loadout={loadout}
-            libraryOpen={libraryOpen}
-            onCloseLibrary={closeLibrary}
-            onDone={() => setTourOn(false)}
-          />
-        )}
       {/* Signed in = must have a username: nothing else is usable until the account loads and has one.
           Never over a live online game, though: it waits until the game is over. */}
       {account.status === 'signedIn' && account.me?.username == null && !(online && meta.seat && !over) && (

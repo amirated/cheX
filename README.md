@@ -25,7 +25,7 @@ First-time visitors see a landing page; everyone else goes straight to the game.
 - `index.html` also carries the search metadata: title, description, canonical URL, Open Graph and Twitter cards (`public/og-image.png`, 1200×630), and schema.org JSON-LD (`WebSite` with the alternate name "Volt Chess", `VideoGame`, and `FAQPage` matching the visible FAQ). Keep the FAQ text and the JSON-LD in step.
 - Content pages for search, plain HTML in `public/` sharing `public/site.css`: `/chess-variants/` (a guide to 14 chess variants, aimed at searches like "chess variant") and `/rules/` (the full Voltchess rules). Each has its own title, description, canonical URL and JSON-LD (Article, BreadcrumbList), and they link to each other and to the game. Keep `/rules/` in step with `variants/catalog.ts` and `variants/codex.ts`.
 - `public/robots.txt` and `public/sitemap.xml` (update `lastmod` when the landing page changes), PNG icons for browsers that skip SVG (`favicon-48.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`).
-- A first-time player starts with an empty mod bay (classic chess) and gets a five-step tour of the bay (`components/mods/CartridgeTour.tsx`): what the slots are, plugging in the Camel Knight themselves, what it changes, and that both sides share the cartridges. Shown once per device (`voltchess:tour`); "Skip tour" ends it.
+- A first-time player starts with the **Camel Knight already plugged in** (`variants/starter.ts`). On their first move the knights pulse and the new leap is drawn on the board with one line of text (`components/mods/StarterHint.tsx`); nothing is blocked, and it goes away once they move or close it. After a finished local game the result card offers a second cartridge, once. Each is remembered per device (`voltchess:tour`, `voltchess:second`). Players from before this change keep whatever was in their bay.
 
 ## Study page (/study/)
 
@@ -92,8 +92,9 @@ The event names below are the enum's string values, which are what PostHog shows
 | --- | --- |
 | Landing page | `landing_viewed`, `play_clicked` (`cta`: hero, nav or bottom), `app_opened` (`entry`: landing, returning, room_link, quick_match_link) |
 | Welcome dialog | `welcome_shown`, `welcome_answered` (`choice`) |
-| Mods tour | `tour_step_viewed` (`step` of 5), `tour_completed`, `tour_skipped` (`at_step`) |
-| Cartridges and panels | `cartridge_plugged`, `cartridge_ejected` (`mod`, `during_tour`), `panel_opened` (library, settings, profile) |
+| First-game hint | `hint_shown`, `hint_finished` (`how`: moved or closed, `used_cartridge`) |
+| Second cartridge | `cartridge_offer_shown`, `cartridge_offer_answered` (`accepted`) |
+| Cartridges and panels | `cartridge_plugged`, `cartridge_ejected` (`mod`, `source`: player or offer), `panel_opened` (library, settings, profile) |
 | Games | `game_started` (first move), `move_made` (`move`; moves 1–5, then every fifth), `cartridge_used` (`mod`, `move`), `game_finished` (`ending`, `result`, `moves`, `minutes`), `game_abandoned` (page left mid-game: `reason`, `moves`, `idle_s`), `board_reset`, `resigned`, `rematch_clicked`, `room_entered` (`kind`) |
 | Online | `quick_match_started`, `quick_match_found` (`waited_s`), `quick_match_cancelled`, `quick_match_failed`, `friend_room_created`, `friend_room_failed` |
 | Accounts | `sign_in_started`, `signed_in`, `sign_in_cancelled`, `sign_in_failed`, `sign_in_redirected`, `username_claimed`, `username_rejected`, `account_load_failed`, `signed_out` |
