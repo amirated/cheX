@@ -39,7 +39,7 @@ import { materialOf } from './engine/replay';
 import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
 import { ServerWait } from './components/ServerWait';
-import { CpuCoach, COACH_PLIES } from './components/CpuCoach';
+import { CoachFeed, coachLesson, COACH_PLIES, type CoachMessage } from './components/CpuCoach';
 import { chooseCpuMove, thinkingTime } from './cpu/opponent';
 import { CPU_COLOR, PLAYER_COLOR, setLocalOpponent, useLocalOpponent, type LocalOpponent } from './cpu/mode';
 import { BOARD_DRAWN_EVENT } from './startup';
@@ -47,7 +47,7 @@ import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type
 import { watchBoard } from './analytics/board';
 import { movesSince } from './analytics/moves';
 import { UsernamePicker } from './components/account/UsernamePicker';
-import { StarterHint } from './components/mods/StarterHint';
+import { HintLine, StarterHint } from './components/mods/StarterHint';
 import { hintDone, rememberHint, rememberOffer, secondModFor, STARTER_MOD } from './variants/starter';
 import { ProfileButton, ProfilePanel } from './components/account/ProfilePanel';
 
@@ -504,6 +504,31 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cpu, over, state.ply]);
   const coachVisible = cpu && coachOn && playerReady && !searching && !review.reviewing && !showOver;
+  const lesson = useMemo(() => (coachVisible ? coachLesson(state) : null), [coachVisible, state]);
+  // The coach's chat: each lesson once, in the order it came up; a new game starts it afresh.
+  const [coachChat, setCoachChat] = useState<CoachMessage[]>([]);
+  useEffect(() => {
+    if (!lesson) return;
+    setCoachChat((chat) => {
+      const kept = state.ply === 0 ? [] : chat;
+      if (kept.some((m) => m.id === lesson.id)) return kept;
+      return [...kept, { id: lesson.id, text: lesson.text, move: Math.ceil(state.ply / 2) }];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson]);
+  const showChat = coachVisible && coachChat.length > 0;
+  const selecting = !!highlights.selected;
+  // The hint's words, in a strip beside the board (never over it). While the coach is on, the
+  // strip keeps its place between lessons, so the board doesn't change size under the player.
+  const hintLine = showChat ? (
+    <CoachFeed messages={coachChat} onClose={() => endCoach('closed')} />
+  ) : hintVisible ? (
+    <HintLine onClose={() => endHint('closed')}>
+      <strong>Your knights can leap further, once each.</strong>{' '}
+      {selecting ? 'Diamonds mark the new moves.' : 'Tap a glowing knight to try it.'}
+    </HintLine>
+  ) : null;
+  const hintSlot = showChat || hintVisible;
 
   /** Switch between the computer and two players on this device (starts a new game if one is under way). */
   const switchOpponent = (next: LocalOpponent) => {
@@ -715,7 +740,7 @@ export default function App() {
   };
 
   return (
-    <main className={`app is-${layout}${online ? ' is-online' : ''}${cpu ? ' has-bars' : ''}${fill ? ' is-fill' : ''}`} style={{ ['--board' as string]: `${size}px` }}>
+    <main className={`app is-${layout}${online ? ' is-online' : ''}${cpu || hintSlot ? ' has-bars' : ''}${fill ? ' is-fill' : ''}`} style={{ ['--board' as string]: `${size}px` }}>
       <div className="area-top">
         {hud}
         {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
@@ -738,12 +763,22 @@ export default function App() {
         />
       </AutoHeight>
       {online && landscape && <div className="area-bar-top">{bar(top)}</div>}
-      {cpu && landscape && <div className="area-bar-top">{cpuBar}</div>}
+      {(cpu || hintSlot) && landscape && (
+        <div className="area-bar-top">
+          {cpu && cpuBar}
+          {hintSlot && <div className="hint-slot">{hintLine}</div>}
+        </div>
+      )}
       <div className="stage" ref={stageRef}>
         {size > 0 && (
           <div className="board-column" ref={columnRef}>
             {online && !landscape && <div className="board-bar">{bar(top)}</div>}
-            {cpu && !landscape && <div className="board-bar">{cpuBar}</div>}
+            {(cpu || hintSlot) && !landscape && (
+              <div className="board-bar">
+                {cpu && cpuBar}
+                {hintSlot && <div className="hint-slot">{hintLine}</div>}
+              </div>
+            )}
             {!landscape && tray(top, 'start')}
             {bay}
             <div ref={frameRef} className={frameClass} style={{ width: size, height: size }}>
@@ -770,12 +805,8 @@ export default function App() {
                 checkSquare={review.reviewing ? null : highlights.checkSquare}
                 mate={state.status === 'checkmate' && !review.reviewing}
               />
-              {coachVisible && (
-                <CpuCoach state={state} flipped={flipped} selecting={!!highlights.selected} onClose={() => endCoach('closed')} />
-              )}
-              {hintVisible && (
-                <StarterHint state={state} flipped={flipped} selecting={!!highlights.selected} onClose={() => endHint('closed')} />
-              )}
+              {lesson?.modId && <StarterHint state={state} flipped={flipped} selecting={selecting} modId={lesson.modId} />}
+              {hintVisible && <StarterHint state={state} flipped={flipped} selecting={selecting} />}
               {review.reviewing && (
                 <button type="button" className="review-chip" onClick={review.toLive}>
                   <span>

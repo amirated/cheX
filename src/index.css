@@ -932,17 +932,65 @@ html, body, #root {
 @keyframes starter-pulse { 50% { stroke-width: .1; opacity: .55; } }
 @keyframes starter-draw { from { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
 @keyframes starter-land { 0%, 35% { opacity: .25; } 50%, 100% { opacity: 1; } }
-.starter-line {
-  position: absolute; left: 50%; top: 37.5%; transform: translate(-50%, -50%); width: max-content; max-width: 94%;
-  display: flex; align-items: center; gap: 8px; padding: 10px 6px 10px 14px;
-  background: rgba(10, 10, 16, .92); color: #fff; border: 1px solid var(--shell); border-radius: var(--radius);
-  font-size: 14px; line-height: 1.35;
+/* The hint's words: a strip beside the board, under the CPU's bar (HintLine). It keeps a fixed
+   height while it's on, so the board doesn't change size as the lessons change. */
+.hint-slot { padding-top: 6px; }
+.hint-line {
+  display: flex; align-items: center; gap: 6px; min-height: 62px; padding: 6px 2px 6px 12px;
+  background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-left: 3px solid var(--shell, var(--accent-2));
+  border-radius: var(--radius); font-size: 13px; line-height: 1.35;
+  animation: hint-in .25s ease-out;
 }
-.starter-line strong { color: var(--shell); }
-.starter-line button {
-  flex: none; width: 36px; height: 36px; pointer-events: auto; cursor: pointer;
-  background: none; border: 0; color: inherit; font-size: 20px; line-height: 1;
+.hint-line > span { flex: 1; min-width: 0; }
+.hint-line strong { color: var(--shell, var(--accent-2)); }
+.hint-line button {
+  flex: none; width: 36px; height: 36px; cursor: pointer; align-self: flex-start;
+  background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1;
 }
+.hint-line button:hover { color: var(--ink); }
+.is-landscape .hint-line { min-height: 76px; font-size: 14px; }
+/* The coach as a one-way chat (CoachFeed): fixed height, newest at the bottom, scroll for older. */
+.coach-feed {
+  display: flex; flex-direction: column; height: 112px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  --shell: var(--accent-2);
+}
+.is-landscape .coach-feed { height: 232px; }
+.coach-feed header {
+  display: flex; align-items: center; gap: 6px; flex: none; padding: 0 2px 0 10px; height: 26px;
+  font-size: 11px; font-weight: 700; color: var(--muted); text-transform: var(--label-case); letter-spacing: var(--label-spacing);
+  border-bottom: 1px solid var(--line);
+}
+.coach-feed header button {
+  margin-left: auto; width: 32px; height: 26px; cursor: pointer;
+  background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1;
+}
+.coach-feed header button:hover { color: var(--ink); }
+.coach-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--shell); animation: coach-dot 1.8s ease-in-out infinite; }
+@keyframes coach-dot { 50% { opacity: .35; } }
+.coach-feed ol {
+  flex: 1; min-height: 0; margin: 0; padding: 6px 8px 8px; list-style: none; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.coach-feed li {
+  flex: none; max-width: 100%; padding: 6px 10px; border-radius: 4px 12px 12px 12px;
+  background: var(--panel); color: var(--muted); border: 1px solid var(--line); font-size: 13px; line-height: 1.35;
+}
+.coach-feed li p { margin: 0; }
+.coach-feed li strong { color: var(--ink); }
+.coach-feed .coach-move { display: block; font-size: 10px; color: var(--muted); opacity: .75; margin-bottom: 1px; }
+/* The newest message: full contrast, accent edge, and a short glow as it arrives. */
+.coach-feed li.is-new {
+  color: var(--ink); border-color: var(--shell); border-left-width: 3px;
+  animation: coach-in .3s ease-out, coach-glow 1.4s ease-out 2;
+}
+.coach-feed li.is-new strong { color: var(--shell); }
+.is-landscape .coach-feed li { font-size: 14px; }
+@keyframes coach-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes coach-glow { 0% { box-shadow: 0 0 0 0 var(--shell); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .coach-dot, .coach-feed li.is-new { animation: none; } }
+@keyframes hint-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .hint-line { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .starter-ring, .starter-path, .starter-target { animation: none; } }
 
 /* Result card: a second cartridge for the next game. */
