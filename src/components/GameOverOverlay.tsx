@@ -8,6 +8,8 @@ interface Props {
   info: GameOverInfo;
   /** Online seat; null = spectator; undefined = local game. */
   seat: Color | null | undefined;
+  /** A game on this device (also against the computer): the button says "Play again". */
+  playAgain?: boolean;
   /** A cartridge to suggest for the next game. */
   offer?: ModInfo;
   onAcceptOffer?: () => void;
@@ -58,7 +60,7 @@ const CONFETTI = 36;
  * Full-board result card: impossible to miss, but one tap ("View board") gets it out
  * of the way to study the final position.
  */
-export function GameOverOverlay({ info, seat, offer, onAcceptOffer, onRematch, onNewOpponent, onDismiss }: Props) {
+export function GameOverOverlay({ info, seat, playAgain, offer, onAcceptOffer, onRematch, onNewOpponent, onDismiss }: Props) {
   const outcome: 'win' | 'lose' | 'draw' | 'neutral' = !info.winner
     ? 'draw'
     : seat
@@ -121,7 +123,7 @@ export function GameOverOverlay({ info, seat, offer, onAcceptOffer, onRematch, o
           )}
           {onRematch && (
             <button ref={onNewOpponent ? undefined : primary} className={onNewOpponent || offer ? 'ghost' : 'reset'} type="button" onClick={onRematch}>
-              {seat === undefined ? 'Play again' : 'Rematch'}
+              {seat === undefined || playAgain ? 'Play again' : 'Rematch'}
             </button>
           )}
           <button className="ghost" type="button" onClick={onDismiss}>

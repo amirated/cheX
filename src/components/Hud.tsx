@@ -16,16 +16,20 @@ interface Props {
   onResign?: () => void;
   /** Online only: the colour this client plays; null = spectating. undefined = local game. */
   seat?: Color | null;
+  /** Local game against the computer: the colour you play (the status line names the CPU). */
+  vsCpu?: Color;
   /** Trailing controls (mods, settings, profile, fullscreen). */
   extra?: ReactNode;
 }
 
-function headline(over: boolean, turn: Color, winner: Color | null, seat: Color | null | undefined): string {
+function headline(over: boolean, turn: Color, winner: Color | null, seat: Color | null | undefined, vsCpu?: Color): string {
+  const me = seat ?? vsCpu;
   if (over) {
     if (!winner) return 'Game drawn';
-    if (seat) return winner === seat ? 'You win' : 'You lose';
+    if (me) return winner === me ? 'You win' : 'You lose';
     return `${cap(winner)} wins`;
   }
+  if (vsCpu) return turn === vsCpu ? 'Your move' : 'CPU is thinking…';
   if (seat === undefined) return `${cap(turn)} to move`;
   if (seat === null) return `${cap(turn)} to move · watching`;
   return turn === seat ? 'Your move' : "Opponent's move";
@@ -60,7 +64,7 @@ function reason(status: GameStatus, winner: Color | null, turn: Color): string {
  * - Online, game over: "Rematch".
  * - Spectating: no action.
  */
-export function Hud({ turn, status, winner, moveNumber, canReset, onReset, onResign, seat, extra }: Props) {
+export function Hud({ turn, status, winner, moveNumber, canReset, onReset, onResign, seat, vsCpu, extra }: Props) {
   const over = OVER.has(status);
   const [confirming, setConfirming] = useState(false);
 
@@ -78,10 +82,10 @@ export function Hud({ turn, status, winner, moveNumber, canReset, onReset, onRes
   // narrow screens.
   const inCheck = status === 'check' && !over;
   const main = inCheck
-    ? seat === turn
+    ? (seat ?? vsCpu) === turn
       ? "You're in check"
       : `${turn === 'white' ? 'White' : 'Black'} in check`
-    : headline(over, turn, winner, seat);
+    : headline(over, turn, winner, seat, vsCpu);
   const detail = over ? reason(status, winner, turn) : `move ${moveNumber}`;
 
   return (

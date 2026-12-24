@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoardFx } from './components/BoardFx';
 import { BAY_DEPTH, ModBay } from './components/mods/ModBay';
 import { ModLibrary, ModsButton } from './components/mods/ModLibrary';
-import { createGameState, standardBoard } from './engine';
+import { createGameState, isGameOver, standardBoard } from './engine';
 import { haptic } from './feedback/haptics';
 import { playSound } from './feedback/sound';
 import { modInfo, modsOf, rulesetFor } from './variants/catalog';
@@ -39,6 +39,10 @@ import { materialOf } from './engine/replay';
 import { signInAvailable, useAccount, useOnboarded } from './account/account';
 import { Onboarding } from './components/account/Onboarding';
 import { ServerWait } from './components/ServerWait';
+import { CpuCoach, COACH_PLIES } from './components/CpuCoach';
+import { chooseCpuMove, thinkingTime } from './cpu/opponent';
+import { CPU_COLOR, PLAYER_COLOR, setLocalOpponent, useLocalOpponent, type LocalOpponent } from './cpu/mode';
+import { BOARD_DRAWN_EVENT } from './startup';
 import { AnalyticsEvent, setContext, track, type GameKind, type GameResult, type Panel } from './analytics';
 import { watchBoard } from './analytics/board';
 import { movesSince } from './analytics/moves';
@@ -57,6 +61,18 @@ function createTransport(): GameTransport {
     : new LocalTransport(createGameState(standardBoard(), rulesetFor(getLoadout(), playerLevel)));
 }
 const transport = createTransport();
+/** This page is an online room (fixed for the page's life: joining a room reloads it). */
+const ONLINE = transport.getMeta().mode === 'online';
+
+/** Remembered once the first game against the computer has been coached. */
+const COACH_KEY = 'voltchess:cpuCoach';
+const coachDone = () => {
+  try {
+    return localStorage.getItem(COACH_KEY) !== null;
+  } catch {
+    return true;
+  }
+};
 
 /**
  * `?quick=180000+2000&mods=knightCamel` (or `?quick=none`) starts a quick-match search on
@@ -94,7 +110,12 @@ const TRAY_COL_PX = 40;
 const TRAY_ICON = { portrait: 26, landscape: 32 } as const;
 
 export default function App() {
-  const { state, meta, myTurn, highlights, onSquare, reset, resign, sanLog } = useChessGame(transport);
+  // On this device: the computer (as White) or a second player. Online games are never against it.
+  const localOpponent = useLocalOpponent();
+  const cpu = !ONLINE && localOpponent === 'cpu';
+  const { state, meta, myTurn, highlights, onSquare, reset, resign, sanLog } = useChessGame(transport, {
+    onlyColor: cpu ? PLAYER_COLOR : null,
+  });
   const clock = useClock(transport);
   const fx = useGameFeedback(state, meta, clock);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -141,7 +162,7 @@ export default function App() {
     landscape,
     {
       x: BAY_DEPTH + BAY_GAP + TRAY_COL_PX,
-      y: BAY_DEPTH + BAY_GAP + PORTRAIT_LOG_PX + TRAY_ROW_PX * 2 + (online ? PLAYER_BAR_PX * 2 : 0),
+      y: BAY_DEPTH + BAY_GAP + PORTRAIT_LOG_PX + TRAY_ROW_PX * 2 + (online ? PLAYER_BAR_PX * 2 : cpu ? PLAYER_BAR_PX : 0),
     },
     layout,
   );
@@ -272,8 +293,9 @@ export default function App() {
     [review.lastMove],
   );
 
-  // You at the bottom; spectators see White at the bottom.
-  const bottom: Color = meta.seat ?? 'white';
+  // You at the bottom (Black against the computer); spectators see White at the bottom.
+  const bottom: Color = meta.seat ?? (cpu ? PLAYER_COLOR : 'white');
+  const flipped = bottom === 'black';
   const top: Color = bottom === 'white' ? 'black' : 'white';
   const over = ['checkmate', 'stalemate', 'draw', 'timeout', 'resigned'].includes(state.status);
   const matched = isMatched(meta.roomId);
@@ -283,7 +305,7 @@ export default function App() {
   // ── Analytics: the steps of a game. A game counts as started on its first move, and as
   // finished only if this page saw it in progress (opening a finished room doesn't count).
   const gameMods = activeMods.join('+') || 'none';
-  const gameKind: GameKind = !online ? 'local' : !meta.seat ? 'spectating' : matched ? 'quick_match' : 'friend_room';
+  const gameKind: GameKind = !online ? (cpu ? 'cpu' : 'local') : !meta.seat ? 'spectating' : matched ? 'quick_match' : 'friend_room';
   const watched = useRef<{ started: number; firstPly: number; lastMove: number; abandoned?: boolean } | null>(null);
   useEffect(() => {
     setContext({ layout, signed_in: account.status === 'signedIn' });
@@ -375,6 +397,7 @@ export default function App() {
   // First-game hint: up until the player's first move, or until they close it.
   const hintVisible =
     hintOn &&
+    !cpu &&
     activeMods.includes(STARTER_MOD) &&
     myTurn &&
     !over &&
@@ -429,8 +452,69 @@ export default function App() {
   };
   const resignGame = () => {
     track(AnalyticsEvent.Resigned, { kind: gameKind, moves: Math.ceil(state.ply / 2) });
-    resign();
+    if (cpu) transport.send({ type: 'resign', color: PLAYER_COLOR });
+    else resign();
   };
+  // ── The computer opponent ──
+  // It waits until the board is drawn and any sign-in steps are done, then plays White's moves
+  // after a short pause, so a new player's first game starts with a move instead of a silence.
+  const [boardDrawn, setBoardDrawn] = useState(false);
+  useEffect(() => {
+    const done = () => setBoardDrawn(true);
+    window.addEventListener(BOARD_DRAWN_EVENT, done, { once: true });
+    const fallback = window.setTimeout(done, 3000);
+    return () => {
+      window.removeEventListener(BOARD_DRAWN_EVENT, done);
+      window.clearTimeout(fallback);
+    };
+  }, []);
+  const playerReady = onboarded && account.status !== 'loading' && !(account.status === 'signedIn' && account.me?.username == null);
+  const cpuToMove = cpu && boardDrawn && playerReady && !searching && !over && state.turn === CPU_COLOR;
+  useEffect(() => {
+    if (!cpuToMove) return;
+    const t = window.setTimeout(() => {
+      const now = transport.getState();
+      if (now.turn !== CPU_COLOR || isGameOver(now)) return;
+      const m = chooseCpuMove(now);
+      if (m) transport.send({ type: 'move', from: m.from, to: m.to, promotion: m.promotion ?? undefined });
+    }, thinkingTime(state));
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cpuToMove, state]);
+
+  // The coach of the first game against the computer: until the game ends, it's closed, or 20 plies.
+  const [coachOn, setCoachOn] = useState(() => !coachDone());
+  const endCoach = (how: 'closed' | 'game_over' | 'done' | 'switched') => {
+    if (!coachOn) return;
+    setCoachOn(false);
+    try {
+      localStorage.setItem(COACH_KEY, 'done');
+    } catch {
+      /* session only */
+    }
+    const triedPowerUp = state.history.some((m, i) => i % 2 === 1 && modOfMove(m) !== null);
+    track(AnalyticsEvent.CpuCoachFinished, { how, moves: Math.ceil(state.ply / 2), tried_power_up: triedPowerUp });
+    rememberHint();
+    setLoadout(getLoadout()); // the starter cartridge was only a default until now: keep it
+  };
+  useEffect(() => {
+    if (!cpu || !coachOn) return;
+    if (over && state.ply > 0) endCoach('game_over');
+    else if (state.ply > COACH_PLIES) endCoach('done');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cpu, over, state.ply]);
+  const coachVisible = cpu && coachOn && playerReady && !searching && !review.reviewing && !showOver;
+
+  /** Switch between the computer and two players on this device (starts a new game if one is under way). */
+  const switchOpponent = (next: LocalOpponent) => {
+    const midGame = state.ply > 0 && !over;
+    if (midGame && !window.confirm('Switching starts a new game. Continue?')) return;
+    track(AnalyticsEvent.OpponentChanged, { to: next, mid_game: midGame });
+    if (next === 'human') endCoach('switched');
+    setLocalOpponent(next);
+    transport.send({ type: 'reset', ruleset: rulesetFor(loadout, playerLevel) });
+  };
+
   const openPanel = (panel: Panel, opening: boolean) => opening && track(AnalyticsEvent.PanelOpened, { panel });
   const frameClass = [
     'board-frame',
@@ -440,6 +524,16 @@ export default function App() {
     review.reviewing ? 'is-reviewing' : '',
   ].filter(Boolean).join(' ');
 
+  // Against the computer: its bar above the board says plainly who the opponent is.
+  const cpuBar = (
+    <PlayerBar
+      color={CPU_COLOR}
+      name="Computer (CPU)"
+      detail={over ? 'Good game!' : state.turn === CPU_COLOR ? 'Thinking…' : 'Plays White · beginner level'}
+      toMove={!over && state.turn === CPU_COLOR}
+      clock={null}
+    />
+  );
   const bar = (color: Color) => {
     const seat = meta.presence?.[color];
     // Seat names come from the server ("Guest" for guests); older servers send none.
@@ -488,6 +582,7 @@ export default function App() {
       onReset={resetGame}
       onResign={resignGame}
       seat={online ? meta.seat : undefined}
+      vsCpu={cpu ? PLAYER_COLOR : undefined}
       extra={
         <>
           <ModsButton
@@ -620,7 +715,7 @@ export default function App() {
   };
 
   return (
-    <main className={`app is-${layout}${online ? ' is-online' : ''}${fill ? ' is-fill' : ''}`} style={{ ['--board' as string]: `${size}px` }}>
+    <main className={`app is-${layout}${online ? ' is-online' : ''}${cpu ? ' has-bars' : ''}${fill ? ' is-fill' : ''}`} style={{ ['--board' as string]: `${size}px` }}>
       <div className="area-top">
         {hud}
         {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
@@ -635,16 +730,20 @@ export default function App() {
           createError={createError}
           searching={searching}
           mods={online ? activeMods : loadout}
+          opponent={online ? undefined : localOpponent}
+          onOpponent={switchOpponent}
           timeControl={meta.presence ? (clock?.timeControl ?? null) : undefined}
           matched={matched}
           over={over}
         />
       </AutoHeight>
       {online && landscape && <div className="area-bar-top">{bar(top)}</div>}
+      {cpu && landscape && <div className="area-bar-top">{cpuBar}</div>}
       <div className="stage" ref={stageRef}>
         {size > 0 && (
           <div className="board-column" ref={columnRef}>
             {online && !landscape && <div className="board-bar">{bar(top)}</div>}
+            {cpu && !landscape && <div className="board-bar">{cpuBar}</div>}
             {!landscape && tray(top, 'start')}
             {bay}
             <div ref={frameRef} className={frameClass} style={{ width: size, height: size }}>
@@ -653,7 +752,7 @@ export default function App() {
                 size={size}
                 highlights={review.reviewing ? reviewHighlights : highlights}
                 onSquare={review.reviewing ? review.toLive : onSquare}
-                flipped={meta.seat === 'black'}
+                flipped={flipped}
                 theme={THEMES[prefs.theme]}
                 pieceStyle={prefs.pieceStyle}
                 pips={review.reviewing ? NO_PIPS : pips}
@@ -666,13 +765,16 @@ export default function App() {
                 size={size}
                 files={state.board.width}
                 ranks={state.board.height}
-                flipped={meta.seat === 'black'}
+                flipped={flipped}
                 bursts={fx.bursts}
                 checkSquare={review.reviewing ? null : highlights.checkSquare}
                 mate={state.status === 'checkmate' && !review.reviewing}
               />
+              {coachVisible && (
+                <CpuCoach state={state} flipped={flipped} selecting={!!highlights.selected} onClose={() => endCoach('closed')} />
+              )}
               {hintVisible && (
-                <StarterHint state={state} flipped={meta.seat === 'black'} selecting={!!highlights.selected} onClose={() => endHint('closed')} />
+                <StarterHint state={state} flipped={flipped} selecting={!!highlights.selected} onClose={() => endHint('closed')} />
               )}
               {review.reviewing && (
                 <button type="button" className="review-chip" onClick={review.toLive}>
@@ -686,7 +788,8 @@ export default function App() {
                 <GameOverOverlay
                   key={showOver.seq}
                   info={showOver}
-                  seat={online ? meta.seat : undefined}
+                  seat={online ? meta.seat : cpu ? PLAYER_COLOR : undefined}
+                  playAgain={!online}
                   offer={offer ? modInfo(offer) : undefined}
                   onAcceptOffer={() => answerOffer(true)}
                   onRematch={

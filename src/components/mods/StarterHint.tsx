@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { legalMoves } from '../../engine';
 import { modOfMove } from '../../engine/rules/charges';
 import type { Coord, GameState } from '../../types/game';
@@ -11,6 +11,12 @@ interface Props {
   /** A piece is selected: the board shows its own move markers, so the preview steps aside. */
   selecting: boolean;
   onClose: () => void;
+  /** The cartridge whose moves to show (default: the starter). */
+  modId?: string;
+  /** Replaces the default line of text. */
+  message?: ReactNode;
+  /** Draw only the text line, without the glowing pieces and paths. */
+  textOnly?: boolean;
 }
 
 /**
@@ -18,21 +24,21 @@ interface Props {
  * text. Nothing is blocked; it goes away with the player's first move. Everything but the
  * close button lets taps through to the board.
  */
-export function StarterHint({ state, flipped, selecting, onClose }: Props) {
+export function StarterHint({ state, flipped, selecting, onClose, modId = STARTER_MOD, message, textOnly = false }: Props) {
   const { width, height } = state.board;
-  const leaps = useMemo(() => legalMoves(state).filter((m) => modOfMove(m) === STARTER_MOD), [state]);
+  const leaps = useMemo(() => (textOnly ? [] : legalMoves(state).filter((m) => modOfMove(m) === modId)), [state, modId, textOnly]);
   const knights = useMemo(() => [...new Map(leaps.map((m) => [m.pieceId, m.from])).values()], [leaps]);
-  const color = modInfo(STARTER_MOD)?.shell;
+  const color = modInfo(modId)?.shell;
   // Centre of a square, in squares from the top left of the board as shown.
   const at = (c: Coord) => ({
     x: (flipped ? width - 1 - c.file : c.file) + 0.5,
     y: (flipped ? c.rank : height - 1 - c.rank) + 0.5,
   });
-  if (!leaps.length) return null;
+  if (!leaps.length && !textOnly) return null;
 
   return (
     <div className="starter-hint" style={{ '--shell': color } as CSSProperties}>
-      {!selecting && (
+      {!selecting && !textOnly && (
         <svg viewBox={`0 0 ${width} ${height}`} aria-hidden>
           {leaps.map((m) => {
             const [a, b] = [at(m.from), at(m.to)];
@@ -50,8 +56,12 @@ export function StarterHint({ state, flipped, selecting, onClose }: Props) {
       )}
       <div className="starter-line" role="status">
         <span>
-          <strong>Your knights can leap further, once each.</strong>{' '}
-          {selecting ? 'Diamonds mark the new moves.' : 'Tap a glowing knight to try it.'}
+          {message ?? (
+            <>
+              <strong>Your knights can leap further, once each.</strong>{' '}
+              {selecting ? 'Diamonds mark the new moves.' : 'Tap a glowing knight to try it.'}
+            </>
+          )}
         </span>
         <button type="button" aria-label="Close hint" onClick={onClose}>
           ×
