@@ -36,6 +36,8 @@ export enum AnalyticsEvent {
   CartridgePlugged = 'cartridge_plugged',
   CartridgeEjected = 'cartridge_ejected',
   PanelOpened = 'panel_opened',
+  OpponentChanged = 'opponent_changed',
+  CpuCoachFinished = 'cpu_coach_finished',
 
   // Games
   RoomEntered = 'room_entered',
@@ -79,7 +81,7 @@ export type Device = 'phone' | 'tablet' | 'desktop';
 /** Which landing-page button: the top bar, the hero, or the one at the bottom. */
 export type PlayCta = 'nav' | 'hero' | 'bottom' | 'unknown';
 export type AppEntry = 'landing' | 'returning' | 'room_link' | 'quick_match_link';
-export type GameKind = 'local' | 'quick_match' | 'friend_room' | 'spectating';
+export type GameKind = 'local' | 'cpu' | 'quick_match' | 'friend_room' | 'spectating';
 export type Panel = 'library' | 'settings' | 'profile';
 /** The signed-in player's result; null for local games and spectators. */
 export type GameResult = 'win' | 'loss' | 'draw' | null;
@@ -120,6 +122,10 @@ export interface EventProps {
   [AnalyticsEvent.CartridgePlugged]: CartridgeProps;
   [AnalyticsEvent.CartridgeEjected]: CartridgeProps;
   [AnalyticsEvent.PanelOpened]: { panel: Panel };
+  /** The local opponent switch: the computer or two players on one device. */
+  [AnalyticsEvent.OpponentChanged]: { to: 'cpu' | 'human'; mid_game: boolean };
+  /** The coach of the first game against the computer ended: how, and whether the player tried a power-up. */
+  [AnalyticsEvent.CpuCoachFinished]: { how: 'closed' | 'game_over' | 'done' | 'switched'; moves: number; tried_power_up: boolean };
 
   [AnalyticsEvent.RoomEntered]: { kind: GameKind; cartridges: string };
   [AnalyticsEvent.GameStarted]: { kind: GameKind; cartridges: string };

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { LocalOpponent } from '../cpu/mode';
 import type { TransportMeta } from '../net/transport';
 import { formatTimeControl, type TimeControl } from '../types/clock';
 import { modInfo } from '../variants/catalog';
@@ -23,6 +24,9 @@ interface Props {
   over?: boolean;
   /** Mods for the next game (local) or of this room (online). */
   mods: string[];
+  /** Local only: who you play on this device, and how to change it. */
+  opponent?: LocalOpponent;
+  onOpponent?: (next: LocalOpponent) => void;
 }
 
 function Elapsed({ since }: { since: number }) {
@@ -85,7 +89,27 @@ export function OnlineBar(props: Props) {
     }
     return (
       <div key="idle" className="online-bar is-swap">
-        <span className={createError ? 'online-error' : 'online-hint'}>{createError ?? '2 players on this device'}</span>
+        {createError ? (
+          <span className="online-error">{createError}</span>
+        ) : props.opponent && props.onOpponent ? (
+          <span className="opponent-switch" role="group" aria-label="Opponent on this device">
+            {(['cpu', 'human'] as const).map((o) => (
+              <button
+                key={o}
+                type="button"
+                aria-pressed={props.opponent === o}
+                aria-label={o === 'cpu' ? 'vs CPU' : '2 players'}
+                title={o === 'cpu' ? 'Play the computer' : 'Two players take turns on this device'}
+                onClick={() => props.opponent !== o && props.onOpponent!(o)}
+              >
+                <span className="long">{o === 'cpu' ? 'vs CPU' : '2 players'}</span>
+                <span className="short">{o === 'cpu' ? 'CPU' : '2P'}</span>
+              </button>
+            ))}
+          </span>
+        ) : (
+          <span className="online-hint">2 players on this device</span>
+        )}
         <button className="reset" type="button" onClick={() => setPicking('match')}>
           Quick match
         </button>

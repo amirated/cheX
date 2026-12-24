@@ -4,7 +4,7 @@ import type { HighlightModel } from '../render/board';
 import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sound';
 import { controls, type GameTransport } from '../net/transport';
-import type { Coord, GameState, Move } from '../types/game';
+import type { Color, Coord, GameState, Move } from '../types/game';
 import { modOfMove } from '../engine/rules/charges';
 import { modInfo } from '../variants/catalog';
 
@@ -12,11 +12,12 @@ import { modInfo } from '../variants/catalog';
  * Bridges any GameTransport into React and owns *UI-only* state (selection).
  * Game truth always comes from the transport — never mutated here.
  */
-export function useChessGame(transport: GameTransport) {
+export function useChessGame(transport: GameTransport, { onlyColor = null }: { onlyColor?: Color | null } = {}) {
   const state: GameState = useSyncExternalStore(transport.subscribe, transport.getState);
   const meta = useSyncExternalStore(transport.subscribeMeta, transport.getMeta);
   const [selected, setSelected] = useState<Coord | null>(null);
-  const myTurn = controls(meta, state.turn);
+  // Against the computer, a local game is yours only on your colour's turns.
+  const myTurn = controls(meta, state.turn) && (!onlyColor || state.turn === onlyColor);
 
   const legal = useMemo(() => (isGameOver(state) || !myTurn ? [] : legalMoves(state)), [state, myTurn]);
   const selectedMoves = useMemo(
